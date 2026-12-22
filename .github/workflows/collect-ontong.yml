@@ -1,12 +1,12 @@
-# 매일 아침 온통청년(대전 청년정책)과 정부24(대전 어르신 정책)에서 새 정책을 가져와 data 폴더의 파일을 갱신합니다.
+# 매일 아침 온통청년(대전 청년정책), 정부24(대전 어르신 정책), 복지로(대전 청년, 어르신 복지서비스)에서 새 정책을 가져와 data 폴더의 파일을 갱신합니다.
 # 바뀐 내용이 있으면 저장소에 올리고, Vercel이 그걸 보고 사이트를 자동으로 다시 배포합니다.
 # 인증키는 저장소 Settings > Secrets and variables > Actions 에 넣어 둡니다.
 #   ONTONG_KEY_PLCY  온통청년 청년정책API 인증키
-#   DATA_GO_KR_KEY   공공데이터포털 일반 인증키(Decoding). 없으면 정부24 수집은 건너뜀
+#   DATA_GO_KR_KEY   공공데이터포털 일반 인증키(Decoding). 정부24, 복지로 수집에 같이 씀. 없으면 둘 다 건너뜀
 # 한쪽 수집이 실패해도 다른 쪽은 계속 갱신하고, 마지막에 실패로 표시해서 알 수 있게 합니다.
 # Actions 탭에서 "Run workflow" 버튼을 누르면 바로 한 번 실행할 수도 있습니다.
 
-name: 정책 자동 수집 (온통청년, 정부24)
+name: 정책 자동 수집 (온통청년, 정부24, 복지로)
 
 on:
   schedule:
@@ -14,9 +14,10 @@ on:
   workflow_dispatch:
     inputs:
       debug:
-        description: '정부24 대전 서비스 원자료를 실행 기록에 남기기 (규칙 점검용)'
-        type: boolean
-        default: false
+        description: '원자료를 실행 기록에 남길 수집 (고르는 규칙 점검용)'
+        type: choice
+        options: ['없음', '정부24', '복지로']
+        default: '없음'
 
 permissions:
   contents: write
@@ -47,8 +48,16 @@ jobs:
         continue-on-error: true
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
-          GOV24_DEBUG: ${{ inputs.debug && '1' || '' }}
+          GOV24_DEBUG: ${{ inputs.debug == '정부24' && '1' || '' }}
         run: node scripts/collect-gov24.mjs
+
+      - name: 복지로에서 대전 청년, 어르신 복지서비스 가져오기
+        id: bokjiro
+        continue-on-error: true
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          BOKJIRO_DEBUG: ${{ inputs.debug == '복지로' && '1' || '' }}
+        run: node scripts/collect-bokjiro.mjs
 
       - name: 바뀐 내용이 있으면 저장소에 올리기
         run: |
@@ -63,8 +72,8 @@ jobs:
           fi
 
       - name: 실패한 수집이 있으면 알리기
-        if: steps.ontong.outcome == 'failure' || steps.gov24.outcome == 'failure'
+        if: steps.ontong.outcome == 'failure' || steps.gov24.outcome == 'failure' || steps.bokjiro.outcome == 'failure'
         run: |
-          echo "온통청년 수집: ${{ steps.ontong.outcome }}, 정부24 수집: ${{ steps.gov24.outcome }}"
+          echo "온통청년 수집: ${{ steps.ontong.outcome }}, 정부24 수집: ${{ steps.gov24.outcome }}, 복지로 수집: ${{ steps.bokjiro.outcome }}"
           echo "실패한 쪽은 기존 데이터를 그대로 두었어요. 위의 단계 기록에서 이유를 확인해 주세요."
           exit 1

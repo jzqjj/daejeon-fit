@@ -1,0 +1,137 @@
+// 복지로(한국사회보장정보원 지자체복지서비스 API) 서비스 1건을 대전핏 앱의 정책 형식으로 바꿉니다.
+// 목록(LcgvWelfarelist)과 상세(LcgvWelfaredetailed) 응답을 합쳐서 씁니다.
+// 글자 정리 규칙(가운뎃점은 쉼표로, HTML 기호는 안전한 글자로)은 온통청년, 정부24 변환기와 같습니다.
+
+import { tidy, text, blank, cut, lines, url } from './ontong-normalize.mjs';
+import { amountText, methodText, GU } from './gov24-normalize.mjs';
+import { asList } from './xml-lite.mjs';
+
+const names = s => tidy(s).split(/\s*,\s*/).map(x => x.trim()).filter(Boolean);
+const VETERAN = /유공자|보훈|참전|애국지사|무공수훈|상이군경/;
+
+// 청년, 어르신 중 누구 서비스인지. 둘 다 아니면 null
+// 생애주기에 청년만 있거나(청소년, 중장년과 함께인 것까지) 노년만 있는(중장년과 함께인 것까지) 서비스를 고름.
+// 아동부터 노년까지 모두 붙은 서비스는 누구나 받는 일반 서비스라서 뺌
+export function pickService(r) {
+  const life = names(r?.lifeNmArray);
+  const name = tidy(r?.servNm);
+  if (VETERAN.test(name)) return null;
+  const youth = life.includes('청년'), senior = life.includes('노년');
+  if (youth && !senior && life.every(l => ['청소년', '청년', '중장년'].includes(l))) return '청년';
+  if (senior && !youth && life.every(l => ['중장년', '노년'].includes(l))) return '어르신';
+  if (!life.length && /노인|어르신|경로|치매|장수/.test(name)) return '어르신';
+  if (!life.length && /청년/.test(name)) return '청년';
+  return null;
+}
+
+// 앱 분류: 주거, 일자리, 교육, 생활비, 건강, 돌봄, 문화
+export function category(r) {
+  const t = tidy(r?.servNm), th = names(r?.intrsThemaNmArray).join(' ');
+  if (/축하금|수당|연금|보험료|장려금|위로금|감면|바우처|상품권|이자/.test(t)) return '생활비';
+  if (/돌봄|요양|치매|안부|목욕|급식|식사|도시락|생일상|반찬/.test(t)) return '돌봄';
+  if (/건강|의료|검진|진단|접종|치과|보청기|틀니|임플란트|병원|재활|상담/.test(t)) return '건강';
+  if (/일자리|취업|일하는|창업|인턴/.test(t)) return '일자리';
+  if (/주택|주거|집수리|임대|월세|전세/.test(t)) return '주거';
+  if (/교통|버스|도시철도|지하철|택시/.test(t)) return '생활비';
+  if (/교육|강좌|배움|학습|장학/.test(t)) return '교육';
+  if (/문화|체육|여가|관광|나들이/.test(t)) return '문화';
+  if (/보호|돌봄/.test(th)) return '돌봄';
+  if (/신체건강|정신건강/.test(th)) return '건강';
+  if (/일자리/.test(th)) return '일자리';
+  if (/주거/.test(th)) return '주거';
+  if (/문화|여가/.test(th)) return '문화';
+  if (/교육/.test(th)) return '교육';
+  return '생활비';
+}
+
+const ymd = s => { const m = String(s ?? '').match(/^(\d{4})(\d{2})(\d{2})$/); return m ? `${m[1]}-${m[2]}-${m[3]}` : null; };
+const dotted = k => k.replace(/-/g, '.');
+
+// 서비스 1건 변환. 서비스 ID나 이름이 이상하면 null
+export function normalizeService(r, { detail = null, aud = '어르신', today = new Date(), verifiedOn } = {}) {
+  const id = String(r?.servId ?? '').trim();
+  const name = text(r?.servNm);
+  if (!/^[0-9A-Za-z_-]{4,60}$/.test(id) || !name) return null;
+  const d = detail || {};
+  const pick = k => (blank(d[k]) ? r?.[k] : d[k]);
+
+  const gu = GU.includes(tidy(pick('sggNm'))) ? tidy(pick('sggNm')) : '';
+  const desc = text(pick('servDgst'));
+  const amount = amountText(lines(d.alwServCn), desc) || desc;
+  const target = lines(d.sprtTrgtCn);
+  const cond = [gu ? `대전 ${gu} 거주` : '대전 거주', ...target].join(', ');
+
+  // 나이: 지원 대상 글의 'OO세 이상', 'OO세~OO세'
+  const all = tidy(d.sprtTrgtCn);
+  let min = null, max = null;
+  const range = all.match(/(?:만\s*)?(\d{2})\s*세?\s*[~∼〜-]\s*(?:만\s*)?(\d{2})\s*세/);
+  if (range) { min = Number(range[1]); max = Number(range[2]); }
+  else { const m = all.match(/(?:만\s*)?(\d{2,3})\s*세\s*이상/); if (m) min = Number(m[1]); }
+  if (min != null && (min < 10 || min > 100)) min = null;
+  if (max != null && (max < 15 || max > 100 || (min != null && max < min))) max = null;
+
+  // 기간: 시행 끝 날짜가 정해져 있으면 그날까지, 아니면 상시
+  const start = ymd(d.enfcBgngYmd), endRaw = ymd(d.enfcEndYmd);
+  const end = endRaw && endRaw < '9000-01-01' ? endRaw : null;
+  const how = methodText(d.aplyMtdCn);
+  const auto = how.auto;
+  let period, status = '';
+  if (auto) { period = '신청 없이 대상자에게 지원'; status = '신청 불필요'; }
+  else if (end) { period = (start ? dotted(start) : '') + '~' + dotted(end); }
+  else { period = '연중 상시 신청'; status = '상시 접수'; }
+
+  const dept = text(pick('bizChrDeptNm'));
+  const contacts = asList(d.inqplCtadrList).map(c => [text(c?.wlfareInfoReldNm), text(c?.wlfareInfoReldCn)].filter(Boolean).join(' ')).filter(Boolean);
+  const homepage = asList(d.inqplHmpgReldList).map(h => url(h?.wlfareInfoReldCn)).find(Boolean) || '';
+  const method = how.text || (text(pick('aplyMtdNm')) ? text(pick('aplyMtdNm')).replace(/\s*,\s*/g, ', ') + ' 신청' : '') || (dept ? dept + '에 문의' : '');
+
+  const extra = [];
+  if (contacts.length) extra.push('문의: ' + cut(contacts.slice(0, 2).join(', '), 100));
+  const cyc = text(pick('sprtCycNm')), kind = text(pick('srvPvsnNm'));
+  if (cyc || kind) extra.push('지원 형태: ' + [kind, cyc].filter(Boolean).join(', '));
+  const updated = ymd(pick('lastModYmd'));
+  if (updated) extra.push('복지로 최종 수정 ' + updated);
+
+  const link = url(r.servDtlLink);
+  const p = {
+    id: 'bokjiro-' + id,
+    name,
+    type: category(r),
+    aud,
+    min, max,
+    amount: cut(amount || desc || '지원 내용은 복지로 원문 참고', 60),
+    desc: cut(desc, 90),
+    condition: cut(cond, 300),
+    extra: cut(extra.join('. '), 400),
+    docs: [],
+    start: null, deadline: null, period,
+    method: cut(method, 90),
+    status,
+    source: /^https:\/\/([a-z0-9-]+\.)*bokjiro\.go\.kr\//i.test(link) ? link : 'https://www.bokjiro.go.kr/ssis-tbu/twataa/wlfareInfo/moveTWAT52011M.do?wlfareInfoId=' + id,
+    sourceLabel: '복지로',
+    official: true,
+    verifiedOn: verifiedOn || today.toISOString().slice(0, 10).replace(/-/g, '.'),
+    deadlineTime: '',
+    agencyRole: '담당: ' + ['대전광역시', gu, dept].filter(Boolean).join(' '),
+    sourceNote: '복지로(한국사회보장정보원 지자체 복지서비스)에서 자동으로 가져온 정책입니다.',
+    api: {
+      source: 'bokjiro', scope: 'local', serviceId: id, life: names(pick('lifeNmArray')), theme: names(pick('intrsThemaNmArray')),
+      household: names(pick('trgterIndvdlNmArray')), dept, endDate: end
+    }
+  };
+  if (!blank(d.slctCritCn)) p.selectionRule = cut(text(d.slctCritCn), 120);
+  if (gu) p.district = gu;
+  if (homepage && homepage !== p.source) { p.source2 = homepage; p.source2Label = '관련 홈페이지'; }
+  return p;
+}
+
+// 보여줄지 고르기: 시행이 끝난 지 30일 넘은 서비스는 뺌
+export function keepService(p, today = new Date()) {
+  if (!p) return false;
+  const end = p.api?.endDate;
+  if (end) {
+    const base = new Date(today.toISOString().slice(0, 10) + 'T00:00:00Z');
+    if ((new Date(end + 'T00:00:00Z') - base) / 86400000 < -30) return false;
+  }
+  return true;
+}
