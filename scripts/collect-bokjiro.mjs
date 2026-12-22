@@ -59,7 +59,9 @@ async function call(key, op, params) {
       if (top.resultCode && !/^0+$/.test(String(top.resultCode))) throw new Error(`결과 코드 ${top.resultCode} ${top.resultMessage || ''}`.trim());
       return top;
     } catch (e) {
-      last = hide(e.message || e, key);
+      // 'fetch failed'는 연결 단계 오류라서, 원인(인증서, 주소 찾기, 연결 거부 등)을 함께 남김
+      const cause = e?.cause ? ` (원인: ${[e.cause.code, e.cause.message].filter(Boolean).join(' ')})` : '';
+      last = hide((e.message || e) + cause, key);
       if (/SERVICE_KEY|등록되지|LIMITED_NUMBER/.test(last)) break;   // 키 문제나 호출 한도는 다시 해도 같음
       await sleep(2000 * attempt);
     }
