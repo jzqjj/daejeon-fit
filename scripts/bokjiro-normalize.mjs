@@ -50,6 +50,24 @@ export function category(r) {
 const split = s => String(s ?? '').replace(/\s*[❍○●◦■□◆◇▶]\s*/g, '\n').replace(/(^|\n)\s*\((신청\s*방법|선정\s*(기준|방법|절차)|대상자?|서비스\s*(제공|비용)|지원\s*(내용|대상))\)\s*/g, '$1');
 const ymd = s => { const m = String(s ?? '').match(/^(\d{4})(\d{2})(\d{2})$/); return m ? `${m[1]}-${m[2]}-${m[3]}` : null; };
 const dotted = k => k.replace(/-/g, '.');
+const comma = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+// '3,000천원'처럼 천 원 단위로 적힌 금액을 '300만 원'처럼 읽기 쉽게 바꿈
+export const won = s => String(s ?? '').replace(/(?<![\d.,])(\d{1,3}(?:,\d{3})+|\d+)\s*천\s*원/g, (m, n) => {
+  const v = Number(n.replace(/,/g, '')) * 1000;
+  return v % 10000 === 0 ? comma(v / 10000) + '만 원' : comma(v) + '원';
+});
+// 신청 방법 글 안의 '(https://…)' 주소를 아래 링크 안내로 바꾸고, 주소 바로 뒤에 다음 말이 붙어 있으면 쉼표로 띄움. 닫히지 않은 괄호는 닫음
+const PARTICLE = /^(으로|로|에서|에|을|를|의|과|와|은|는|도|만|및)/;
+export function linkNote(s, applyLink) {
+  let out = String(s ?? '').replace(/\s*\(\s*(https?:\/\/[^\s()<>"']+)\s*\)(\s*)/g, (m, u, sp, off, all) => {
+    const rest = all.slice(off + m.length);
+    const note = applyLink && url(u) === applyLink ? ' (아래 ‘신청 페이지’ 링크)' : ' (' + u + ')';
+    return note + (/^[가-힣]/.test(rest) && !PARTICLE.test(rest) ? ', ' : sp ? ' ' : '');
+  }).trim();
+  if ((out.match(/\(/g) || []).length > (out.match(/\)/g) || []).length) out += ')';
+  return out;
+}
+const CYCLE = { '월': '매월', '년': '매년', '주': '매주', '분기': '분기마다', '반기': '반기마다', '1회성': '1회', '수시': '수시', '상시': '상시' };
 
 // 서비스 1건 변환. 서비스 ID나 이름이 이상하면 null
 export function normalizeService(r, { detail = null, aud = '어르신', today = new Date(), verifiedOn } = {}) {
@@ -61,8 +79,8 @@ export function normalizeService(r, { detail = null, aud = '어르신', today = 
 
   const gu = GU.includes(tidy(pick('sggNm'))) ? tidy(pick('sggNm')) : '';
   const desc = text(pick('servDgst'));
-  const amount = amountText(lines(split(d.alwServCn)), desc) || desc;
-  const target = lines(split(d.sprtTrgtCn));
+  const amount = won(amountText(lines(split(d.alwServCn)), desc) || desc);
+  const target = lines(split(d.sprtTrgtCn)).map(won);
   const cond = [gu ? `대전 ${gu} 거주` : '대전 거주', ...target].join(', ');
 
   // 나이: 지원 대상 글의 'OO세 이상', 'OO세~OO세'
@@ -92,19 +110,22 @@ export function normalizeService(r, { detail = null, aud = '어르신', today = 
   const contacts = contactRows.map(c => [c.name, c.tel].filter(Boolean).join(' '));
   const homepage = asList(d.inqplHmpgReldList).map(h => url(h?.wlfareInfoReldCn)).find(Boolean) || '';
   const applyUrl = url((tidy(d.aplyMtdCn).match(/https?:\/\/[^\s()<>"']+/) || [])[0]);
+  const link = url(r.servDtlLink);
+  const source = /^https:\/\/([a-z0-9-]+\.)*bokjiro\.go\.kr\//i.test(link) ? link : 'https://www.bokjiro.go.kr/ssis-tbu/twataa/wlfareInfo/moveTWAT52011M.do?wlfareInfoId=' + id;
   // 신청 방법이 비어 있으면: 신청 방식 이름(방문, 인터넷 등), 그것도 없으면 첫 문의처(전화번호 포함)나 담당 부서
   const first = contactRows[0];
-  const method = how.text || (text(pick('aplyMtdNm')) ? text(pick('aplyMtdNm')).replace(/\s*,\s*/g, ', ') + ' 신청' : '')
+  const method = (how.text && linkNote(won(how.text), applyUrl && applyUrl !== source ? applyUrl : '')) || (text(pick('aplyMtdNm')) ? text(pick('aplyMtdNm')).replace(/\s*,\s*/g, ', ') + ' 신청' : '')
     || (first ? (first.name || dept) + (first.tel ? '(' + first.tel + ')' : '') + '에 문의' : dept ? dept + '에 문의' : '');
 
   const extra = [];
   if (contacts.length) extra.push('문의: ' + cut(contacts.slice(0, 2).join(', '), 100));
   const cyc = text(pick('sprtCycNm')), kind = text(pick('srvPvsnNm'));
-  if (cyc || kind) extra.push('지원 형태: ' + [kind, cyc].filter(Boolean).join(', '));
+  const kindText = kind.replace(/\((서비스|바우처)\)/g, '').replace(/\s*\/\s*/g, ', ');
+  const cycText = CYCLE[cyc] || cyc;
+  if (kindText || cycText) extra.push('지원 형태: ' + (kindText ? kindText + (cycText ? ' (' + cycText + ')' : '') : cycText));
   const updated = ymd(pick('lastModYmd'));
   if (updated) extra.push('복지로 최종 수정 ' + updated);
 
-  const link = url(r.servDtlLink);
   const p = {
     id: 'bokjiro-' + id,
     name,
@@ -119,7 +140,7 @@ export function normalizeService(r, { detail = null, aud = '어르신', today = 
     start: null, deadline: null, period,
     method: cut(method, 90),
     status,
-    source: /^https:\/\/([a-z0-9-]+\.)*bokjiro\.go\.kr\//i.test(link) ? link : 'https://www.bokjiro.go.kr/ssis-tbu/twataa/wlfareInfo/moveTWAT52011M.do?wlfareInfoId=' + id,
+    source,
     sourceLabel: '복지로',
     official: true,
     verifiedOn: verifiedOn || today.toISOString().slice(0, 10).replace(/-/g, '.'),
@@ -131,7 +152,7 @@ export function normalizeService(r, { detail = null, aud = '어르신', today = 
       household: names(pick('trgterIndvdlNmArray')), dept, endDate: end
     }
   };
-  if (!blank(d.slctCritCn)) p.selectionRule = cut(lines(split(d.slctCritCn)).join(', '), 120);
+  if (!blank(d.slctCritCn)) p.selectionRule = cut(won(lines(split(d.slctCritCn)).join(', ')), 120);
   if (gu) p.district = gu;
   const links = [[applyUrl, '신청 페이지'], [homepage, '관련 홈페이지']].filter(([u], i, a) => u && u !== p.source && a.findIndex(([v]) => v === u) === i);
   if (links[0]) { p.source2 = links[0][0]; p.source2Label = links[0][1]; }

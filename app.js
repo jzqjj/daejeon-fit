@@ -1027,7 +1027,7 @@ const policySeed=[
 // 파일이 없거나 비어 있으면 기존 정책만 보여요. 이름이 같은 기존 정책이 있으면 기존 정책을 남기되,
 // 기존 정책은 마감됐고 자동 연동 쪽에 새 접수 기간이 있으면 새 공고로 보고 함께 보여 줍니다.
 // 자동 연동끼리 같은 사업이면 먼저 온 쪽(온통청년, 정부24, 복지로 순)만 보여 줍니다.
-const apiSources=(()=>{const out=[];try{for(const [key,label,kind,aud,link,feed] of [['ontong','온통청년','청년정책','청년','https://www.youthcenter.go.kr/',window.DAEJEONFIT_API],['gov24','정부24','어르신 정책','어르신','https://www.gov.kr/',window.DAEJEONFIT_GOV24],['bokjiro','복지로','청년, 어르신 복지서비스','','https://www.bokjiro.go.kr/',window.DAEJEONFIT_BOKJIRO]])if(feed&&typeof feed==='object'&&Array.isArray(feed.policies))out.push({key,label,kind,aud,link,feed})}catch(e){}return out})();
+const apiSources=(()=>{const out=[];try{for(const [key,label,kind,aud,link,feed] of [['ontong','온통청년','청년정책','청년','https://www.youthcenter.go.kr/',window.DAEJEONFIT_API],['gov24','정부24','어르신 정책','어르신','https://www.gov.kr/',window.DAEJEONFIT_GOV24],['bokjiro','복지로','청년, 어르신 복지서비스','','',window.DAEJEONFIT_BOKJIRO]])if(feed&&typeof feed==='object'&&Array.isArray(feed.policies))out.push({key,label,kind,aud,link,feed})}catch(e){}return out})();
 // 화면 문구의 가운뎃점을 쉼표로 바꾸면서, 예전에 이 브라우저에 저장된 답변도 같은 모양으로 맞춥니다.
 const undot=v=>typeof v==='string'?v.replace(/[ \t]*\u00b7[ \t]*/g,', '):Array.isArray(v)?v.map(undot):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[undot(k),undot(x)])):v;
 // 외부에서 온 글자는 화면에 HTML로 들어가므로 HTML 기호를 모양이 비슷한 안전한 글자로 바꿉니다.
@@ -1098,9 +1098,10 @@ function ontongMatch(p,x,condition,known,unknown,conflict,value,benefits){
 const iga=w=>{const c=String(w).charCodeAt(String(w).length-1)-0xAC00;return c>=0&&c<11172&&c%28?'이':'가'};
 function ontongGuide(){
  let html='';
- for(const s of apiSources){
+ // 링크가 없는 출처(복지로)는 원본에 이미 있는 같은 이름의 링크 바로 아래에 오도록 먼저 씀
+ for(const s of [...apiSources].sort((a,b)=>Boolean(a.link)-Boolean(b.link))){
   const n=policies.filter(p=>p.api&&p.api.source===s.key).length,f=s.feed;
-  html+='<br><a class="source-link" href="'+s.link+'" target="_blank" rel="noopener">'+s.label+'</a><p class="small-empty">'+(n?'이 중 '+s.kind+' '+n+'개는 '+s.label+'에서 매일 자동으로 가져와요.':f.updatedAt?s.label+' 자료를 매일 확인해요. 지금은 새로 보여 줄 대전 '+s.kind+iga(s.kind)+' 없어요.':s.label+' 자동 연동을 준비했어요. 첫 자동 수집부터 대전 '+s.kind+iga(s.kind)+' 채워져요.')+(f.updatedOn?' (마지막 확인 '+esc(f.updatedOn)+')':'')+'</p>'+(n?'<button class="textbtn" data-ontong="'+s.key+'">'+s.label+' 연동 정책 보기</button>':'');
+  html+=(s.link?'<br><a class="source-link" href="'+s.link+'" target="_blank" rel="noopener">'+s.label+'</a>':'')+'<p class="small-empty">'+(n?'이 중 '+s.kind+' '+n+'개는 '+s.label+'에서 매일 자동으로 가져와요.':f.updatedAt?s.label+' 자료를 매일 확인해요. 지금은 새로 보여 줄 대전 '+s.kind+iga(s.kind)+' 없어요.':s.label+' 자동 연동을 준비했어요. 첫 자동 수집부터 대전 '+s.kind+iga(s.kind)+' 채워져요.')+(f.updatedOn?' (마지막 확인 '+esc(f.updatedOn)+')':'')+'</p>'+(n?'<button class="textbtn" data-ontong="'+s.key+'">'+s.label+' 연동 정책 보기</button>':'');
  }
  return html;
 }
