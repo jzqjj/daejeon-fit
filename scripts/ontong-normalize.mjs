@@ -66,14 +66,15 @@ function url(u) {
 }
 
 // 앱 분류: 주거, 일자리, 교육, 생활비, 건강, 돌봄, 문화
+// 중분류 '문화활동 및 생활지원'에는 식비 지원 같은 생활비 정책도 섞여 있어서, 문화는 정책 이름으로만 판단함
 export function category(r) {
-  const big = tidy(r.lclsfNm), mid = tidy(r.mclsfNm), title = tidy(r.plcyNm) + ' ' + mid;
-  if (/돌봄/.test(title)) return '돌봄';
+  const big = tidy(r.lclsfNm), mid = tidy(r.mclsfNm), title = tidy(r.plcyNm);
+  if (/돌봄/.test(title + ' ' + mid)) return '돌봄';
   if (big.startsWith('일자리')) return '일자리';
   if (big.startsWith('주거')) return '주거';
   if (big.startsWith('교육')) return '교육';
-  if (/건강|마음|심리|정신|의료|검진/.test(title)) return '건강';
-  if (/문화|예술|여행|관광|체육|스포츠/.test(title)) return '문화';
+  if (/건강|마음|심리|정신|의료|검진/.test(title) || /건강/.test(mid)) return '건강';
+  if (/문화|예술|여행|관광|체육|스포츠|공연|축제|전시/.test(title)) return '문화';
   if (big.startsWith('금융')) return '생활비';
   if (big.startsWith('참여')) return '문화';
   if (/월세|전세|주택|주거/.test(title)) return '주거';
@@ -97,7 +98,7 @@ function regionText(zips) {
 
 // 대전 청년이 볼 정책인지 판단합니다.
 //  'local'    대전시나 대전 자치구 정책 (기관 이름에 대전이 있거나, 대상 지역이 대전뿐인 정책)
-//  'nearby'   다른 지자체 정책이지만 대상 지역에 대전이 들어 있는 정책 (충청권 공동사업 등)
+//  'nearby'   충청권 다른 지자체 정책인데 대상 지역에 대전이 들어 있는 정책 (충청권 공동사업 등)
 //  'national' 중앙부처, 공공기관의 전국 정책 (대상 지역에 대전이 있거나 지역 제한이 없는 정책)
 //  ''         대전과 관계없음. 다른 지자체가 전국 청년을 모으는 정책(그 지역으로 이주, 귀환하는 청년 지원 등)도 여기에 들어감
 export function daejeonScope(r) {
@@ -106,8 +107,9 @@ export function daejeonScope(r) {
   if (/대전/.test(org.replace(/대전환|대전략/g, ''))) return 'local';
   if (zips.length && zips.every(z => DAEJEON[z])) return 'local';
   if (String(r.pvsnInstGroupCd ?? '').trim() === '0054001') return dj || !zips.length ? 'national' : '';
-  if (!dj || zips.length >= NATIONWIDE) return '';
-  return 'nearby';
+  // 인근 지역: 대상 지역이 모두 충청권(대전 30, 세종 36, 충북 43, 충남 44)일 때만. 다른 도의 여러 지역 정책은 뺌
+  if (dj && zips.every(z => /^(30|36|43|44)/.test(z))) return 'nearby';
+  return '';
 }
 export const isDaejeon = r => Boolean(daejeonScope(r));
 

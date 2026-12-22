@@ -47,20 +47,22 @@ const undot=v=>typeof v==='string'?v.replace(/[ \t]*\u00b7[ \t]*/g,', '):Array.i
 // 외부에서 온 글자는 화면에 HTML로 들어가므로 HTML 기호를 모양이 비슷한 안전한 글자로 바꿉니다.
 const ontongText=v=>String(v??'').replace(/&/g,'＆').replace(/</g,'〈').replace(/>/g,'〉').replace(/"/g,'”').replace(/'/g,'’').replace(/[ \t]*\u00b7[ \t]*/g,', ').trim();
 const ontongUrl=v=>{const u=String(v??'').trim();return /^https?:\/\/[^\s"'<>`\\]+$/i.test(u)?u:''};
-const ontongKey=s=>String(s??'').replace(/\([^)]*\)|20\d\d년?|[^가-힣A-Za-z0-9]/g,'');
+const ontongKey=s=>String(s??'').replace(/\([^)]*\)|20\d\d년?|[^가-힣A-Za-z0-9]/g,'').replace(/(지원사업|사업|지원|운영|프로그램)+$/,'');
+// 이름이 조금 달라도 같은 사업인지: 한쪽 이름이 다른 쪽에 들어 있거나, 두 글자씩 끊은 조각이 80% 이상 겹치면 같은 사업으로 봄
+const ontongSame=(a,b)=>{if(a.length<4||b.length<4)return false;if(a.includes(b)||b.includes(a))return true;const g=s=>new Set([...s].slice(1).map((c,i)=>s[i]+c)),x=g(a),y=g(b);let n=0;for(const v of x)if(y.has(v))n++;return n/Math.min(x.size,y.size)>=0.8};
 const ontongCodes=(v,re)=>Array.isArray(v)?v.map(String).filter(c=>re.test(c)):[];
 const ontongGu={'30110':'동구','30140':'중구','30170':'서구','30200':'유성구','30230':'대덕구'};
 function ontongPolicies(feed,seed){
  if(!feed)return [];
  const ids=new Set(seed.map(p=>p.id)),out=[];
- const seedInfo=seed.map(p=>({k:ontongKey(p.name),closed:Boolean((p.deadline&&remaining(p.deadline)<0)||/종료|마감/.test(p.status||''))})).filter(s=>s.k.length>=5);
+ const seedInfo=seed.map(p=>({k:ontongKey(p.name),closed:Boolean((p.deadline&&remaining(p.deadline)<0)||/종료|마감/.test(p.status||''))})).filter(s=>s.k.length>=4);
  const day=v=>/^\d{4}-\d{2}-\d{2}$/.test(v??'')?v:null,age=v=>Number.isInteger(v)&&v>0&&v<120?v:null;
  for(const r of feed.policies){
   if(!r||typeof r!=='object'||!/^ontong-[0-9A-Za-z_-]{4,40}$/.test(String(r.id))||ids.has(r.id))continue;
   const name=ontongText(r.name),type=categories.includes(r.type)&&r.type!=='전체'?r.type:'',a=r.api&&typeof r.api==='object'?r.api:{};
   if(!name||!type)continue;
   const key=ontongKey(name),scope=['local','nearby','national'].includes(a.scope)?a.scope:'';
-  const dup=key.length>=5&&seedInfo.find(s=>scope==='national'?s.k===key:key.includes(s.k)||s.k.includes(key));
+  const dup=seedInfo.find(s=>scope==='national'?s.k===key:ontongSame(key,s.k));
   const open=!(day(r.deadline)&&remaining(day(r.deadline))<0)&&!/마감/.test(r.status||'');
   if(dup&&!(dup.closed&&open))continue;
   ids.add(r.id);
