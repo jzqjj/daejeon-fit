@@ -1,0 +1,17 @@
+{
+ "updatedAt": null,
+ "updatedOn": "",
+ "source": "온통청년 청년정책API",
+ "scope": [
+  "local",
+  "nearby"
+ ],
+ "fetched": 0,
+ "count": 0,
+ "scopeCount": {
+  "local": 0,
+  "nearby": 0,
+  "national": 0
+ },
+ "policies": []
+}
