@@ -124,7 +124,8 @@ function ontongGuide(){
  return html;
 }
 // 예산 소진, 조기 마감 표시: data/policy-status.js(운영자가 직접 적는 파일)에 적힌 사업은 상태를 바꾸고 soldOut 표시를 붙입니다.
-// soldOut 사업은 검색, 정책 탐색, 맞춤 추천, AI 찾기 목록에서 빠지고, 찜 목록과 상세 화면에는 상태와 함께 남습니다.
+// 마감된 사업(예산 소진, 신청 기간이 끝났거나 상태가 종료, 마감인 사업)은 검색, 정책 탐색, 맞춤 추천, AI 찾기 목록에서 빠지고,
+// 찜 목록, 캘린더, 상세 화면에는 상태와 함께 남습니다. 마감 판단은 원본의 isClosed 규칙(마감일 지남, 상태에 종료나 마감)에 예산 소진을 더한 것입니다.
 // until 날짜가 지나면 표시를 풉니다(새해 예산으로 다시 열리는 사업용).
 function applyPolicyStatus(list){
  const feed=window.DAEJEONFIT_STATUS,items=feed&&Array.isArray(feed.closed)?feed.closed:[],now=dateKey(today);
@@ -140,11 +141,13 @@ function applyPolicyStatus(list){
  }
  return list;
 }
-// 정책 탐색 개수 문구 뒤에 붙는 말: 자동 연동 개수, 예산 소진 등으로 목록에서 뺀 개수
+// 정책 탐색 개수 문구 뒤에 붙는 말: 자동 연동 개수, 신청 마감과 예산 소진으로 목록에서 뺀 개수
 function exploreNote(ps){
- const notes=[],auto=ps.filter(p=>p.api).length,hidden=selectedPolicies(true).filter(p=>p.soldOut);
+ const notes=[],auto=ps.filter(p=>p.api).length,hidden=selectedPolicies(true).filter(isClosed),sold=hidden.filter(p=>p.soldOut),ended=hidden.filter(p=>!p.soldOut),out=[];
  if(auto)notes.push('자동 연동 '+auto+'개 포함');
- if(hidden.length){const s=[...new Set(hidden.map(p=>p.status))];notes.push((s.length===1?s[0]:'접수 마감')+' '+hidden.length+'개 제외')}
+ if(ended.length)out.push('신청 마감 '+ended.length+'개');
+ if(sold.length){const s=[...new Set(sold.map(p=>p.status))];out.push((s.length===1?s[0]:'접수 마감')+' '+sold.length+'개')}
+ if(out.length)notes.push(out.join(', ')+' 제외');
  return notes.length?' ('+notes.join(', ')+')':'';
 }
 // 실제 제출서류만 고르기: 서류 칸이 '공고문에서 제출서류 확인', '해당 없음' 같은 안내뿐이면 서류가 없는 것으로 봅니다.
@@ -180,14 +183,14 @@ def patch_app(t):
              '정책 탐색 개수 문구')
     t = once(t, "rel=\"noopener\">복지로</a></div>'}", "rel=\"noopener\">복지로</a>'+ontongGuide()+'</div>'}", '공식 정책 정보 칸')
     t = once(t, "\nrender();\nif(!st.profile.completed)startSetup();", "\n" + API_CLICK + "render();\nif(!st.profile.completed)startSetup();", '연동 정책 보기 버튼')
-    # 예산 소진 등 soldOut 사업: 마감으로 보고, 검색, 탐색, 추천, AI 찾기 목록에서 뺌. 개수 표시도 목록과 맞춤
+    # 마감된 사업(예산 소진 포함): 검색, 탐색, 추천, AI 찾기 목록에서 뺌. 개수 표시도 목록과 맞춤
     t = once(t, "const isClosed=p=>Boolean((p.deadline&&remaining(p.deadline)<0)||/종료|마감/.test(p.status||''));",
              "const isClosed=p=>Boolean(p.soldOut||(p.deadline&&remaining(p.deadline)<0)||/종료|마감/.test(p.status||''));", '마감 판단')
     t = once(t, "function selectedPolicies(){let q=query.trim().toLowerCase(),terms=q.split(/\\s+/).filter(Boolean);return policies.filter(p=>(cat==='전체'||p.type===cat)",
-             "function selectedPolicies(withSoldOut=false){let q=query.trim().toLowerCase(),terms=q.split(/\\s+/).filter(Boolean);return policies.filter(p=>(withSoldOut||!p.soldOut)&&(cat==='전체'||p.type===cat)", '검색, 탐색 목록')
-    t = once(t, " const ranked=policies.filter(p=>p.aud===extracted.group)", " const ranked=policies.filter(p=>p.aud===extracted.group&&!p.soldOut)", 'AI 찾기 목록')
-    t = once(t, "<label>탐색 가능한 정책</label><strong>'+policies.length+'개</strong>", "<label>탐색 가능한 정책</label><strong>'+policies.filter(p=>!p.soldOut).length+'개</strong>", '홈 정책 수')
-    t = once(t, "청년, 어르신 정책 '+policies.length+'개를", "청년, 어르신 정책 '+policies.filter(p=>!p.soldOut).length+'개를", '공식 정책 정보 정책 수')
+             "function selectedPolicies(withClosed=false){let q=query.trim().toLowerCase(),terms=q.split(/\\s+/).filter(Boolean);return policies.filter(p=>(withClosed||!isClosed(p))&&(cat==='전체'||p.type===cat)", '검색, 탐색 목록')
+    t = once(t, " const ranked=policies.filter(p=>p.aud===extracted.group)", " const ranked=policies.filter(p=>p.aud===extracted.group&&!isClosed(p))", 'AI 찾기 목록')
+    t = once(t, "<label>탐색 가능한 정책</label><strong>'+policies.length+'개</strong>", "<label>탐색 가능한 정책</label><strong>'+policies.filter(p=>!isClosed(p)).length+'개</strong>", '홈 정책 수')
+    t = once(t, "청년, 어르신 정책 '+policies.length+'개를", "청년, 어르신 정책 '+policies.filter(p=>!isClosed(p)).length+'개를", '공식 정책 정보 정책 수')
     # 안내된 제출서류가 없으면 체크리스트를 숨기고, 비교표와 방문 동선 서류 목록에서도 안내 문구를 뺌
     t = once(t, "<h3>신청 준비 체크리스트</h3>", "'+(realDocs(p).length?'<h3>신청 준비 체크리스트</h3>", '체크리스트 시작')
     t = once(t, "준비 완료 '+checks.length+' / '+p.docs.length+'</p><h3>공식 정보 확인</h3>", "준비 완료 '+checks.length+' / '+p.docs.length+'</p>':'')+'<h3>공식 정보 확인</h3>", '체크리스트 끝')
