@@ -82,4 +82,4 @@ python3 tools/patch_app.py 원작자파일폴더 이저장소폴더
 
 ## 8. 로컬 실행
 - 폴더를 VS Code에서 열고 `Live Server` 확장으로 `pc.html` / `mobile.html`을 실행하거나, 아무 정적 웹서버(예: `python -m http.server`)로 폴더를 서빙하면 됩니다. *(`file://`로 직접 여는 대신 로컬 HTTP 서버로 여는 것을 권장합니다.)*
-- 수집 프로그램 시험: `ONTONG_KEY_PLCY=인증키 node scripts/collect-ontong.mjs` (Node.js 18 이상)
+- 수집 프로그램 시험: `ONTONG_KEY_PLCY=인증키 node scripts/collect-ontong.mjs` (Node.js 22 이상 권장, GitHub에서는 24로 실행)

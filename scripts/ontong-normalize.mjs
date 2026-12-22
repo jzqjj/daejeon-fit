@@ -28,7 +28,9 @@ const NONE = new Set(['', '-', '없음', '해당없음', '해당 없음', '해�
 export function tidy(s, { keepLines = false } = {}) {
   let t = String(s ?? '').replace(/\r\n?/g, '\n').replace(/\\n/g, '\n').replace(/\\t/g, ' ');
   t = t.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, ' ');
-  t = t.replace(/[ \t]*[\u00b7\uff65\u2024\u30fb\u2027\u2219][ \t]*/g, ', ');
+  // 가운뎃점 모양 글자(·, ㆍ, ･ 등): 줄 맨 앞에 있으면 글머리표라서 지우고, 나머지는 쉼표로 바꿈
+  t = t.replace(/(^|\n)[ \t]*[\u00b7\u318d\uff65\u2024\u30fb\u2027\u2219]+[ \t]*/g, '$1');
+  t = t.replace(/[ \t]*[\u00b7\u318d\uff65\u2024\u30fb\u2027\u2219][ \t]*/g, ', ');
   t = t.replace(/[ \t\u00a0]+/g, ' ');
   t = keepLines ? t.split('\n').map(l => l.trim()).filter(Boolean).join('\n') : t.replace(/\s*\n\s*/g, ' ');
   return t.trim();
@@ -46,12 +48,22 @@ export function safe(s) {
 }
 
 const text = (s, opt) => safe(tidy(s, opt));
-const blank = s => NONE.has(tidy(s));
+// 비어 있거나 '..' 처럼 기호만 있는 값은 없는 것으로 봄
+const blank = s => { const v = tidy(s); return NONE.has(v) || /^[\s.,:;~\-_·()\[\]'"!?]*$/.test(v); };
 const codes = s => String(s ?? '').split(',').map(x => x.trim()).filter(Boolean);
 const names = (list, table, skip = []) => list.filter(c => !skip.includes(c)).map(c => table[c] || c);
 const cut = (s, n) => (s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s);
-const BULLET = /^\s*(?:[-*•○●◦▶▷►※☞✔✓]|[\u2460-\u2473]|\(?\d{1,2}[).]|[가-하][.)])\s*/;
-const lines = s => tidy(s, { keepLines: true }).split('\n').map(l => l.replace(BULLET, '').trim()).filter(l => l && !blank(l)).map(safe);
+const BULLET = /^\s*(?:[-*•○●◦▶▷►※☞✔✓□■◆◇▪▫◎★☆>❍▣◈◉❏❑➢➤→⇒,]+|ㅇ(?=\s)|[\u2460-\u2473\u2776-\u277f]|\(?\d{1,2}[).]|[가-하][.)])\s*/;
+// 내용 없이 제목만 있는 줄 (예: '신청기간', '■ 제출서류', '공통 제출 서류')
+const HEADER_ONLY = /^(공통\s*)?(신청\s*(기간|방법|절차)|제출\s*서류|구비\s*서류|사업\s*(내용|개요|기간|대상)|지원\s*(내용|대상|규모|기준)|선정\s*(기준|방법)|모집\s*(기간|대상|인원)|문의(처)?|참고(사항)?|유의\s*사항|기타)\s*[:：]?$/;
+const lines = s => tidy(s, { keepLines: true }).split('\n').filter(l => !/^\s*▣.*▣\s*$/.test(l))
+  .map(l => l.replace(BULLET, '').trim()).filter(l => l && !blank(l) && !HEADER_ONLY.test(l)).map(safe);
+
+// 신청 방법: 날짜만 있는 줄은 건너뛰고, 신청 경로가 보이는 줄을 먼저 고름
+function methodLine(s) {
+  const ls = lines(s).filter(l => !/^[\d\s.~\-()월일화수목금토요:]+$/.test(l));
+  return ls.find(l => /신청|접수|방문|온라인|홈페이지|포털|www\.|https?:|앱|우편|이메일|전화/.test(l)) || ls[0] || '';
+}
 
 function ymd(s) { const m = String(s ?? '').match(/(\d{4})(\d{2})(\d{2})/); return m ? `${m[1]}-${m[2]}-${m[3]}` : null; }
 function dot(k, withYear = true) { const [y, m, d] = k.split('-'); return withYear ? `${y}.${m}.${d}` : `${m}.${d}`; }
@@ -165,9 +177,12 @@ export function normalize(r, { today = new Date(), planTasks = null, verifiedOn 
   const apply = url(r.aplyUrlAddr), ref1 = url(r.refUrlAddr1);
   // 지원 내용 줄 고르기: '사업기간', '사업대상' 같은 머리말 줄은 건너뛰고 지원 금액이나 내용이 있는 줄을 먼저 씀
   const allSupport = lines(r.plcySprtCn);
-  const header = /^(사업\s*기간|사업\s*대상|지원\s*대상|대상|기간|신청\s*기간|모집\s*기간|문의)\s*[:：]/;
-  const support = [...allSupport.filter(l => !header.test(l) && /지원|원|제공|급여|무료|수당|대출|이자|감면|혜택/.test(l)),
-                   ...allSupport.filter(l => !header.test(l))];
+  const header = /^(사업\s*기간|(사업|지원|모집|참여|신청)\s*대상|(지원|신청)\s*자격|대상|기간|(신청|모집)\s*기간|선정\s*(기준|방법)|문의)\s*[:：]/;
+  const money = /\d[\d,.]*\s*(만|천|억)?\s*원|\d+(\.\d+)?\s*%|무료|전액/;
+  const support = [...allSupport.filter(l => !header.test(l) && money.test(l)),
+                   ...allSupport.filter(l => !header.test(l) && /지원|제공|급여|수당|대출|이자|감면|혜택/.test(l))];
+  // 금액이나 지원 내용이 보이는 줄이 없으면 정책 설명을 쓰고, 그것도 없을 때만 다른 줄을 씀
+  const otherSupport = allSupport.filter(l => !header.test(l) && l.length >= 8);
   const descLines = lines(r.plcyExplnCn);
   const task = planTasks ? safe(planTasks(String(r.bscPlanCycl ?? '').trim(), String(r.bscPlanAsmtNo ?? '').trim())) : '';
   const djZips = zips.filter(z => DAEJEON[z]);
@@ -184,13 +199,13 @@ export function normalize(r, { today = new Date(), planTasks = null, verifiedOn 
     type: category(r),
     aud: '청년',
     min, max,
-    amount: cut(support[0] || descLines[0] || '공고문에서 지원 내용 확인', 70),
+    amount: cut(support[0] || descLines[0] || otherSupport[0] || '공고문에서 지원 내용 확인', 60),
     desc: cut(descLines[0] || support[0] || '', 90),
-    condition: cond.join(', ') || '공고문에서 신청 자격 확인',
-    extra: extra.join('. '),
+    condition: cut(cond.join(', ') || '공고문에서 신청 자격 확인', 300),
+    extra: cut(extra.join('. '), 400),
     docs,
     start, deadline, period,
-    method: cut(lines(r.plcyAplyMthdCn)[0] || '공고문에서 신청 방법 확인', 90),
+    method: cut(methodLine(r.plcyAplyMthdCn) || '공고문에서 신청 방법 확인', 90),
     status,
     source: DETAIL_URL + no,
     sourceLabel: '온통청년',
@@ -209,7 +224,7 @@ export function normalize(r, { today = new Date(), planTasks = null, verifiedOn 
       bizEnd: bizE, registered: String(r.frstRegDt || '').slice(0, 19), updated: String(r.lastMdfcnDt || '').slice(0, 19)
     }
   };
-  if (!blank(r.srngMthdCn)) p.selectionRule = cut(text(r.srngMthdCn), 120);
+  if (!blank(r.srngMthdCn) && !/^https?:\/\/\S+$/i.test(tidy(r.srngMthdCn))) p.selectionRule = cut(text(r.srngMthdCn), 120);
   if (!blank(r.ptcpPrpTrgtCn)) p.exclusionRule = cut(text(r.ptcpPrpTrgtCn), 120);
   if (district) p.district = district;
   if (apply) { p.source2 = apply; p.source2Label = '신청 페이지'; }
