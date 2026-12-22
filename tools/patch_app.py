@@ -12,6 +12,7 @@
  2. data/policy-status.js, data/ontong-policies.js, data/gov24-policies.js 를 app.js 보다 먼저 읽게 HTML에 추가, 버전 번호 올림.
  3. app.js 에 자동 연동 정책을 정책 목록에 더하는 코드, 맞춤 조건 비교, 화면 표시를 붙임.
  4. data/policy-status.js 에 적힌 사업(예산 소진 등)은 검색, 정책 탐색, 맞춤 추천, AI 찾기 목록에서 뺌. 찜 목록과 상세 화면에는 상태와 함께 남김.
+ 5. 안내된 제출서류가 없는 정책(서류 칸이 '공고문에서 제출서류 확인'뿐인 자동 연동 정책 등)은 상세 화면의 신청 준비 체크리스트를 숨김.
 원작자가 코드를 고쳐 다시 보내면 이 스크립트를 다시 돌리면 됨. 붙일 위치를 못 찾으면 멈추고 알려 줌.
 """
 import re, sys, shutil
@@ -134,6 +135,10 @@ function exploreNote(ps){
  if(hidden.length){const s=[...new Set(hidden.map(p=>p.status))];notes.push((s.length===1?s[0]:'접수 마감')+' '+hidden.length+'개 제외')}
  return notes.length?' ('+notes.join(', ')+')':'';
 }
+// 실제 제출서류만 고르기: 서류 칸이 '공고문에서 제출서류 확인', '해당 없음' 같은 안내뿐이면 서류가 없는 것으로 봅니다.
+// 서류가 없으면 상세 화면의 신청 준비 체크리스트를 숨기고, 비교표와 방문 동선의 서류 목록에서도 뺍니다.
+const NO_DOC=/^(공고문?(에서|을|를)?\s*(제출\s*)?서류\s*확인|공고문?\s*(확인|참고|참조)|해당\s*(사항\s*)?없음|없음|별도\s*(제출\s*)?서류\s*없음|제출\s*서류\s*없음|추후\s*공고)$/;
+const realDocs=p=>(Array.isArray(p.docs)?p.docs:[]).filter(d=>!NO_DOC.test(String(d).trim()));
 // ===== 공공 API 자동 연동 끝 =====
 """
 
@@ -171,6 +176,11 @@ def patch_app(t):
     t = once(t, " const ranked=policies.filter(p=>p.aud===extracted.group)", " const ranked=policies.filter(p=>p.aud===extracted.group&&!p.soldOut)", 'AI 찾기 목록')
     t = once(t, "<label>탐색 가능한 정책</label><strong>'+policies.length+'개</strong>", "<label>탐색 가능한 정책</label><strong>'+policies.filter(p=>!p.soldOut).length+'개</strong>", '홈 정책 수')
     t = once(t, "청년, 어르신 정책 '+policies.length+'개를", "청년, 어르신 정책 '+policies.filter(p=>!p.soldOut).length+'개를", '공식 정책 정보 정책 수')
+    # 안내된 제출서류가 없으면 체크리스트를 숨기고, 비교표와 방문 동선 서류 목록에서도 안내 문구를 뺌
+    t = once(t, "<h3>신청 준비 체크리스트</h3>", "'+(realDocs(p).length?'<h3>신청 준비 체크리스트</h3>", '체크리스트 시작')
+    t = once(t, "준비 완료 '+checks.length+' / '+p.docs.length+'</p><h3>공식 정보 확인</h3>", "준비 완료 '+checks.length+' / '+p.docs.length+'</p>':'')+'<h3>공식 정보 확인</h3>", '체크리스트 끝')
+    t = once(t, "['필요 서류',p=>p.docs.join(', ')]", "['필요 서류',p=>realDocs(p).join(', ')||'안내된 제출서류 없음']", '비교표 필요 서류')
+    t = once(t, "chosen.flatMap(p=>p.docs||[])", "chosen.flatMap(p=>realDocs(p))", '방문 동선 통합 서류')
     return t, bullets, commas
 
 
