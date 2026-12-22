@@ -1,9 +1,12 @@
-# 매일 아침 온통청년에서 대전 청년정책을 새로 가져와 data/ontong-policies.js 를 갱신합니다.
+# 매일 아침 온통청년(대전 청년정책)과 정부24(대전 어르신 정책)에서 새 정책을 가져와 data 폴더의 파일을 갱신합니다.
 # 바뀐 내용이 있으면 저장소에 올리고, Vercel이 그걸 보고 사이트를 자동으로 다시 배포합니다.
-# 인증키는 저장소 Settings > Secrets and variables > Actions 의 ONTONG_KEY_PLCY 에 넣어 둡니다.
+# 인증키는 저장소 Settings > Secrets and variables > Actions 에 넣어 둡니다.
+#   ONTONG_KEY_PLCY  온통청년 청년정책API 인증키
+#   DATA_GO_KR_KEY   공공데이터포털 일반 인증키(Decoding). 없으면 정부24 수집은 건너뜀
+# 한쪽 수집이 실패해도 다른 쪽은 계속 갱신하고, 마지막에 실패로 표시해서 알 수 있게 합니다.
 # Actions 탭에서 "Run workflow" 버튼을 누르면 바로 한 번 실행할 수도 있습니다.
 
-name: 온통청년 정책 수집
+name: 정책 자동 수집 (온통청년, 정부24)
 
 on:
   schedule:
@@ -16,7 +19,7 @@ permissions:
 jobs:
   collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
 
@@ -25,21 +28,37 @@ jobs:
           node-version: 24
           package-manager-cache: false
 
-      - name: 온통청년에서 대전 정책 가져오기
+      - name: 온통청년에서 대전 청년정책 가져오기
+        id: ontong
+        continue-on-error: true
         env:
           ONTONG_KEY_PLCY: ${{ secrets.ONTONG_KEY_PLCY }}
           # 중앙부처, 공공기관의 전국 정책까지 넣으려면 아래 줄 맨 앞의 # 을 지우세요 (수백 건이 될 수 있음)
           # ONTONG_SCOPE: all
         run: node scripts/collect-ontong.mjs
 
+      - name: 정부24에서 대전 어르신 정책 가져오기
+        id: gov24
+        continue-on-error: true
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+        run: node scripts/collect-gov24.mjs
+
       - name: 바뀐 내용이 있으면 저장소에 올리기
         run: |
           git config user.name "daejeonfit-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/ontong-policies.js data/ontong-policies.json
+          git add data/ontong-policies.js data/ontong-policies.json data/gov24-policies.js data/gov24-policies.json
           if git diff --cached --quiet; then
             echo "바뀐 정책이 없어요."
           else
-            git commit -m "온통청년 정책 자동 갱신"
+            git commit -m "공공 정책 자동 갱신"
             git push
           fi
+
+      - name: 실패한 수집이 있으면 알리기
+        if: steps.ontong.outcome == 'failure' || steps.gov24.outcome == 'failure'
+        run: |
+          echo "온통청년 수집: ${{ steps.ontong.outcome }}, 정부24 수집: ${{ steps.gov24.outcome }}"
+          echo "실패한 쪽은 기존 데이터를 그대로 두었어요. 위의 단계 기록에서 이유를 확인해 주세요."
+          exit 1

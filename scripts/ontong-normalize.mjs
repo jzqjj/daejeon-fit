@@ -249,3 +249,6 @@ export function keep(p, today = new Date()) {
   if (p.api?.bizEnd && daysFrom(p.api.bizEnd) < -30) return false;
   return true;
 }
+
+// 정부24 어르신 정책 변환기(gov24-normalize.mjs)도 같은 글자 정리 규칙을 씀
+export { text, blank, cut, lines, methodLine, ymd, dot, url };
