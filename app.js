@@ -1032,7 +1032,9 @@ const undot=v=>typeof v==='string'?v.replace(/[ \t]*\u00b7[ \t]*/g,', '):Array.i
 // 외부에서 온 글자는 화면에 HTML로 들어가므로 HTML 기호를 모양이 비슷한 안전한 글자로 바꿉니다.
 const ontongText=v=>String(v??'').replace(/&/g,'＆').replace(/</g,'〈').replace(/>/g,'〉').replace(/"/g,'”').replace(/'/g,'’').replace(/[ \t]*[\u00b7\u318d][ \t]*/g,', ').trim();
 const ontongUrl=v=>{const u=String(v??'').trim();return /^https?:\/\/[^\s"'<>`\\]+$/i.test(u)?u:''};
-const ontongKey=s=>String(s??'').replace(/\([^)]*\)|20\d\d년?|[^가-힣A-Za-z0-9]/g,'').replace(/(지원사업|사업|지원|운영|프로그램)+$/,'');
+// 비교용 이름: 괄호, 연도, 기호를 지우고, 앞의 지역 이름(대전, 구 이름)과 '노인, 어르신, 무료', 끝의 '지원, 사업, 지급, 서비스' 같은 말을 뗌
+// (예: '대전시 장수축하금'과 '장수축하금 지급', '노인 경로식당 급식 지원'과 '경로식당 무료급식지원'이 같은 이름이 됨)
+const ontongKey=s=>String(s??'').replace(/\([^)]*\)|20\d\d년?|[^가-힣A-Za-z0-9]/g,'').replace(/^(대전광역시|대전시|대전)/,'').replace(/^(동구|중구|서구|유성구|대덕구)/,'').replace(/노인|어르신|무료/g,'').replace(/(지원사업|사업|지원|운영|프로그램|지급|서비스|안내)+$/,'');
 // 이름이 조금 달라도 같은 사업인지: 두 이름을 두 글자씩 끊은 조각이 서로 70% 이상 겹치면 같은 사업으로 봄
 // ('가족돌봄청년'처럼 대상만 같은 다른 사업은 겹치는 비율이 낮아서 따로 보여요)
 const ontongSame=(a,b)=>{if(a.length<4||b.length<4)return false;if(a===b)return true;const g=s=>new Set([...s].slice(1).map((c,i)=>s[i]+c)),x=g(a),y=g(b);let n=0;for(const v of x)if(y.has(v))n++;return 2*n/(x.size+y.size)>=0.7};
