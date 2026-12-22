@@ -16,7 +16,7 @@ on:
       debug:
         description: '원자료를 실행 기록에 남길 수집 (고르는 규칙 점검용)'
         type: choice
-        options: ['없음', '정부24', '복지로']
+        options: ['없음', '정부24', '복지로', '연결점검']
         default: '없음'
 
 permissions:
@@ -34,8 +34,18 @@ jobs:
           node-version: 24
           package-manager-cache: false
 
+      # 임시 점검: 인증키 없이 공공 API 주소에 접속만 해 봄 (debug에서 '연결점검'을 고를 때만)
+      - name: 공공 API 연결 점검
+        if: inputs.debug == '연결점검'
+        run: |
+          getent ahosts apis.data.go.kr | head -4 || true
+          for u in https://apis.data.go.kr/B554287/LocalGovernmentWelfareInformations/LcgvWelfarelist http://apis.data.go.kr/B554287/LocalGovernmentWelfareInformations/LcgvWelfarelist https://apis.data.go.kr/ https://www.data.go.kr/ https://api.odcloud.kr/api https://www.bokjiro.go.kr/; do
+            echo "$u -> $(curl -4 -m 25 -sS -o /dev/null -w '%{http_code} 연결 %{time_connect}s' "$u" 2>&1 | tr '\n' ' ')"
+          done
+
       - name: 온통청년에서 대전 청년정책 가져오기
         id: ontong
+        if: inputs.debug != '연결점검'
         continue-on-error: true
         env:
           ONTONG_KEY_PLCY: ${{ secrets.ONTONG_KEY_PLCY }}
@@ -45,14 +55,17 @@ jobs:
 
       - name: 정부24에서 대전 어르신 정책 가져오기
         id: gov24
+        if: inputs.debug != '연결점검'
         continue-on-error: true
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
           GOV24_DEBUG: ${{ inputs.debug == '정부24' && '1' || '' }}
         run: node scripts/collect-gov24.mjs
 
+      # 복지로 수집은 연결 문제를 해결할 때까지 점검 실행('복지로')에서만 돌림 (매일 실행이 실패로 표시되지 않게)
       - name: 복지로에서 대전 청년, 어르신 복지서비스 가져오기
         id: bokjiro
+        if: inputs.debug == '복지로'
         continue-on-error: true
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
