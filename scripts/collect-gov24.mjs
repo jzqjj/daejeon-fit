@@ -131,6 +131,22 @@ async function main() {
     }
   }
 
+  // 점검용: GOV24_DEBUG=1 이면 대전 기관 서비스 전체의 원자료를 실행 기록에 한 줄씩 남김 (고르는 규칙을 다듬을 때만 켬)
+  // 인증키는 들어가지 않고, 공개된 서비스 정보만 남김
+  if (!fromDir && process.env.GOV24_DEBUG === '1') {
+    const strip = o => { const x = { ...(o || {}) }; delete x.전화문의; delete x.문의처; return x; };
+    for (const r of daejeon) {
+      const id = String(r.서비스ID);
+      if (!details.has(id)) {
+        try { const d = await call(key, 'serviceDetail', { 'cond[서비스ID::EQ]': id, perPage: '1' }); if (d.data[0]) details.set(id, d.data[0]); }
+        catch { /* 상세 없이 남김 */ }
+        await sleep(150);
+      }
+      const c = Object.fromEntries(Object.entries(conds.get(id) || {}).filter(([, v]) => v != null && String(v).trim() !== ''));
+      console.log('GOV24RAW\t' + JSON.stringify({ row: strip(r), cond: c, detail: strip(details.get(id)), senior: seniors.includes(r) }));
+    }
+  }
+
   const policies = [];
   let closed = 0, broken = 0;
   for (const r of seniors) {

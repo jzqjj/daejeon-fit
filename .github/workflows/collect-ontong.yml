@@ -12,6 +12,11 @@ on:
   schedule:
     - cron: '17 21 * * *'   # 매일 한국시간 오전 6시 17분
   workflow_dispatch:
+    inputs:
+      debug:
+        description: '정부24 대전 서비스 원자료를 실행 기록에 남기기 (규칙 점검용)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -42,6 +47,7 @@ jobs:
         continue-on-error: true
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          GOV24_DEBUG: ${{ inputs.debug && '1' || '' }}
         run: node scripts/collect-gov24.mjs
 
       - name: 바뀐 내용이 있으면 저장소에 올리기
