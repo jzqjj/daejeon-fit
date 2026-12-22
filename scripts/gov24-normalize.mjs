@@ -114,7 +114,11 @@ export function parsePeriod(s) {
 const dotted = (k, withYear = true) => { const [y, m, d] = k.split('-'); return withYear ? `${y}.${m}.${d}` : `${m}.${d}`; };
 
 // 서비스 1건 변환. 서비스 ID나 이름이 이상하면 null
+// 정부24는 값 여러 개를 '||'로 이어 붙여 줌 (예: '콜센터/042-120||철도정책과/042-270-0922'). 화면에는 쉼표로 보여 줌
+const bars = o => (o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'string' ? v.replace(/\s*\|\|\s*/g, ', ') : v])) : o);
+
 export function normalizeService(r, { cond = null, detail = null, today = new Date(), verifiedOn } = {}) {
+  r = bars(r); detail = bars(detail);
   const id = String(r?.서비스ID ?? '').trim();
   const name = text(r?.서비스명);
   if (!/^[0-9A-Za-z_-]{4,60}$/.test(id) || !name) return null;
