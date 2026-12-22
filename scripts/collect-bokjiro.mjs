@@ -46,7 +46,8 @@ async function call(key, op, params) {
   const u = new URL(BASE + op);
   u.search = new URLSearchParams({ ...params, serviceKey: key }).toString();
   let last = '';
-  for (let attempt = 1; attempt <= 3; attempt++) {
+  const waits = [5000, 20000, 40000];
+  for (let attempt = 1; attempt <= 4; attempt++) {
     try {
       const res = await fetch(u, { headers: { Accept: 'application/xml' } });
       const body = await res.text();
@@ -63,10 +64,12 @@ async function call(key, op, params) {
       const cause = e?.cause ? ` (원인: ${[e.cause.code, e.cause.message].filter(Boolean).join(' ')})` : '';
       last = hide((e.message || e) + cause, key);
       if (/SERVICE_KEY|등록되지|LIMITED_NUMBER/.test(last)) break;   // 키 문제나 호출 한도는 다시 해도 같음
-      await sleep(2000 * attempt);
+      if (attempt < 4) await sleep(waits[attempt - 1]);
     }
   }
-  throw new Error(`${op} 호출 실패: ${last}`);
+  const err = new Error(`${op} 호출 실패: ${last}`);
+  err.connect = /fetch failed|ECONN|ETIMEDOUT|UND_ERR_CONNECT|ENOTFOUND|EAI_AGAIN/.test(last);
+  throw err;
 }
 
 async function listDaejeon(key) {
@@ -157,4 +160,9 @@ async function main() {
   for (const p of policies.slice(0, 20)) console.log(`  - [${p.aud}] ${p.name} | ${p.type} | ${p.period}${p.district ? ' | ' + p.district : ''}`);
 }
 
-main().catch(e => { console.error(hide(e.message || e, keyFromEnv())); process.exit(1); });
+main().catch(e => {
+  const msg = hide(e.message || e, keyFromEnv());
+  // GitHub 서버에서 복지로(apis.data.go.kr)로 연결이 가끔 안 될 때가 있어서, 연결 실패는 경고만 남기고 기존 데이터를 그대로 둠 (다음 날 다시 시도)
+  if (e && e.connect) { console.log(`::warning::복지로 서버에 연결하지 못했어요. 기존 데이터는 그대로 두고 다음 수집 때 다시 시도해요. (${msg.slice(0, 160)})`); process.exit(0); }
+  console.error(msg); process.exit(1);
+});

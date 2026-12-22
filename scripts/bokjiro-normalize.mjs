@@ -10,14 +10,14 @@ const names = s => tidy(s).split(/\s*,\s*/).map(x => x.trim()).filter(Boolean);
 const VETERAN = /유공자|보훈|참전|애국지사|무공수훈|상이군경/;
 
 // 청년, 어르신 중 누구 서비스인지. 둘 다 아니면 null
-// 생애주기에 청년만 있거나(청소년, 중장년과 함께인 것까지) 노년만 있는(중장년과 함께인 것까지) 서비스를 고름.
-// 아동부터 노년까지 모두 붙은 서비스는 누구나 받는 일반 서비스라서 뺌
+// 생애주기가 청년(청소년과 함께인 것까지)뿐이거나 노년(중장년과 함께인 것까지)뿐인 서비스를 고름.
+// 아동부터 노년까지 모두 붙은 서비스는 누구나 받는 일반 서비스라서 뺌. 보훈 대상만 받는 서비스도 뺌
 export function pickService(r) {
   const life = names(r?.lifeNmArray);
   const name = tidy(r?.servNm);
-  if (VETERAN.test(name)) return null;
+  if (VETERAN.test(name) || names(r?.trgterIndvdlNmArray).includes('보훈대상자')) return null;
   const youth = life.includes('청년'), senior = life.includes('노년');
-  if (youth && !senior && life.every(l => ['청소년', '청년', '중장년'].includes(l))) return '청년';
+  if (youth && !senior && life.every(l => ['청소년', '청년'].includes(l))) return '청년';
   if (senior && !youth && life.every(l => ['중장년', '노년'].includes(l))) return '어르신';
   if (!life.length && /노인|어르신|경로|치매|장수/.test(name)) return '어르신';
   if (!life.length && /청년/.test(name)) return '청년';
@@ -27,14 +27,16 @@ export function pickService(r) {
 // 앱 분류: 주거, 일자리, 교육, 생활비, 건강, 돌봄, 문화
 export function category(r) {
   const t = tidy(r?.servNm), th = names(r?.intrsThemaNmArray).join(' ');
-  if (/축하금|수당|연금|보험료|장려금|위로금|감면|바우처|상품권|이자/.test(t)) return '생활비';
+  if (/주택|주거|임대|임차|월세|전세|집수리/.test(t)) return '주거';
+  if (/치료|진료|검진|접종/.test(t)) return '건강';
+  if (/축하금|수당|연금|보험료|장려금|위로금|감면|바우처|상품권|이자|통장|적금|저축/.test(t)) return '생활비';
   if (/돌봄|요양|치매|안부|목욕|급식|식사|도시락|생일상|반찬/.test(t)) return '돌봄';
   if (/건강|의료|검진|진단|접종|치과|보청기|틀니|임플란트|병원|재활|상담/.test(t)) return '건강';
   if (/일자리|취업|일하는|창업|인턴/.test(t)) return '일자리';
   if (/주택|주거|집수리|임대|월세|전세/.test(t)) return '주거';
   if (/교통|버스|도시철도|지하철|택시/.test(t)) return '생활비';
   if (/교육|강좌|배움|학습|장학/.test(t)) return '교육';
-  if (/문화|체육|여가|관광|나들이/.test(t)) return '문화';
+  if (/문화|체육|여가|관광|나들이|복지관|경로당/.test(t)) return '문화';
   if (/보호|돌봄/.test(th)) return '돌봄';
   if (/신체건강|정신건강/.test(th)) return '건강';
   if (/일자리/.test(th)) return '일자리';
@@ -44,6 +46,8 @@ export function category(r) {
   return '생활비';
 }
 
+// 한 줄에 '❍ (신청방법) …  ❍ (선정 방법) …'처럼 이어 쓴 글을 글머리표마다 줄로 나누고 '(신청방법)' 같은 이름표를 뗌
+const split = s => String(s ?? '').replace(/\s*[❍○●◦■□◆◇▶]\s*/g, '\n').replace(/(^|\n)\s*\((신청\s*방법|선정\s*(기준|방법|절차)|대상자?|서비스\s*(제공|비용)|지원\s*(내용|대상))\)\s*/g, '$1');
 const ymd = s => { const m = String(s ?? '').match(/^(\d{4})(\d{2})(\d{2})$/); return m ? `${m[1]}-${m[2]}-${m[3]}` : null; };
 const dotted = k => k.replace(/-/g, '.');
 
@@ -57,14 +61,14 @@ export function normalizeService(r, { detail = null, aud = '어르신', today = 
 
   const gu = GU.includes(tidy(pick('sggNm'))) ? tidy(pick('sggNm')) : '';
   const desc = text(pick('servDgst'));
-  const amount = amountText(lines(d.alwServCn), desc) || desc;
-  const target = lines(d.sprtTrgtCn);
+  const amount = amountText(lines(split(d.alwServCn)), desc) || desc;
+  const target = lines(split(d.sprtTrgtCn));
   const cond = [gu ? `대전 ${gu} 거주` : '대전 거주', ...target].join(', ');
 
   // 나이: 지원 대상 글의 'OO세 이상', 'OO세~OO세'
   const all = tidy(d.sprtTrgtCn);
   let min = null, max = null;
-  const range = all.match(/(?:만\s*)?(\d{2})\s*세?\s*[~∼〜-]\s*(?:만\s*)?(\d{2})\s*세/);
+  const range = all.match(/(?:만\s*)?(\d{2})\s*세?\s*[~∼〜-]\s*(?:만\s*)?(\d{2})\s*세/) || all.match(/(?:만\s*)?(\d{2})\s*세\s*이상\s*(?:만\s*)?(\d{2})\s*세\s*(?:이하|미만)/);
   if (range) { min = Number(range[1]); max = Number(range[2]); }
   else { const m = all.match(/(?:만\s*)?(\d{2,3})\s*세\s*이상/); if (m) min = Number(m[1]); }
   if (min != null && (min < 10 || min > 100)) min = null;
@@ -73,17 +77,25 @@ export function normalizeService(r, { detail = null, aud = '어르신', today = 
   // 기간: 시행 끝 날짜가 정해져 있으면 그날까지, 아니면 상시
   const start = ymd(d.enfcBgngYmd), endRaw = ymd(d.enfcEndYmd);
   const end = endRaw && endRaw < '9000-01-01' ? endRaw : null;
-  const how = methodText(d.aplyMtdCn);
+  const how = methodText(split(d.aplyMtdCn));
   const auto = how.auto;
+  // 복지로에는 신청 기간이 따로 없어서: 신청 없이 주는 서비스, 수시 접수 서비스, 그 밖(모집 시기 확인)으로 나눔
+  const cycle = tidy(pick('sprtCycNm'));
   let period, status = '';
   if (auto) { period = '신청 없이 대상자에게 지원'; status = '신청 불필요'; }
   else if (end) { period = (start ? dotted(start) : '') + '~' + dotted(end); }
-  else { period = '연중 상시 신청'; status = '상시 접수'; }
+  else if (/수시|상시/.test(cycle)) { period = '연중 수시 신청'; status = '수시 접수'; }
+  else { period = '모집 시기는 담당 부서 확인'; status = '일정 확인'; }
 
   const dept = text(pick('bizChrDeptNm'));
-  const contacts = asList(d.inqplCtadrList).map(c => [text(c?.wlfareInfoReldNm), text(c?.wlfareInfoReldCn)].filter(Boolean).join(' ')).filter(Boolean);
+  const contactRows = asList(d.inqplCtadrList).map(c => ({ name: text(c?.wlfareInfoReldNm), tel: text(c?.wlfareInfoReldCn) })).filter(c => c.name || c.tel);
+  const contacts = contactRows.map(c => [c.name, c.tel].filter(Boolean).join(' '));
   const homepage = asList(d.inqplHmpgReldList).map(h => url(h?.wlfareInfoReldCn)).find(Boolean) || '';
-  const method = how.text || (text(pick('aplyMtdNm')) ? text(pick('aplyMtdNm')).replace(/\s*,\s*/g, ', ') + ' 신청' : '') || (dept ? dept + '에 문의' : '');
+  const applyUrl = url((tidy(d.aplyMtdCn).match(/https?:\/\/[^\s()<>"']+/) || [])[0]);
+  // 신청 방법이 비어 있으면: 신청 방식 이름(방문, 인터넷 등), 그것도 없으면 첫 문의처(전화번호 포함)나 담당 부서
+  const first = contactRows[0];
+  const method = how.text || (text(pick('aplyMtdNm')) ? text(pick('aplyMtdNm')).replace(/\s*,\s*/g, ', ') + ' 신청' : '')
+    || (first ? (first.name || dept) + (first.tel ? '(' + first.tel + ')' : '') + '에 문의' : dept ? dept + '에 문의' : '');
 
   const extra = [];
   if (contacts.length) extra.push('문의: ' + cut(contacts.slice(0, 2).join(', '), 100));
@@ -112,16 +124,18 @@ export function normalizeService(r, { detail = null, aud = '어르신', today = 
     official: true,
     verifiedOn: verifiedOn || today.toISOString().slice(0, 10).replace(/-/g, '.'),
     deadlineTime: '',
-    agencyRole: '담당: ' + ['대전광역시', gu, dept].filter(Boolean).join(' '),
+    agencyRole: '담당: ' + (/^대전/.test(dept) ? dept : ['대전광역시', gu, dept].filter(Boolean).join(' ')),
     sourceNote: '복지로(한국사회보장정보원 지자체 복지서비스)에서 자동으로 가져온 정책입니다.',
     api: {
       source: 'bokjiro', scope: 'local', serviceId: id, life: names(pick('lifeNmArray')), theme: names(pick('intrsThemaNmArray')),
       household: names(pick('trgterIndvdlNmArray')), dept, endDate: end
     }
   };
-  if (!blank(d.slctCritCn)) p.selectionRule = cut(text(d.slctCritCn), 120);
+  if (!blank(d.slctCritCn)) p.selectionRule = cut(lines(split(d.slctCritCn)).join(', '), 120);
   if (gu) p.district = gu;
-  if (homepage && homepage !== p.source) { p.source2 = homepage; p.source2Label = '관련 홈페이지'; }
+  const links = [[applyUrl, '신청 페이지'], [homepage, '관련 홈페이지']].filter(([u], i, a) => u && u !== p.source && a.findIndex(([v]) => v === u) === i);
+  if (links[0]) { p.source2 = links[0][0]; p.source2Label = links[0][1]; }
+  if (links[1]) { p.source3 = links[1][0]; p.source3Label = links[1][1]; }
   return p;
 }
 
