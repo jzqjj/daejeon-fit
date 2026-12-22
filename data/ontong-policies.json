@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-22T08:18:19.300Z",
+ "updatedAt": "2026-12-22T08:22:40.360Z",
  "updatedOn": "2026.12.22",
  "source": "온통청년 청년정책API",
  "scope": [
@@ -7,10 +7,10 @@
   "nearby"
  ],
  "fetched": 4000,
- "count": 10,
+ "count": 9,
  "scopeCount": {
   "local": 9,
-  "nearby": 1,
+  "nearby": 0,
   "national": 0
  },
  "policies": [
@@ -300,7 +300,7 @@
   {
    "id": "ontong-20261002005400113836",
    "name": "대학생 천원의 아침밥 지원 사업",
-   "type": "문화",
+   "type": "생활비",
    "aud": "청년",
    "min": null,
    "max": null,
@@ -362,74 +362,6 @@
     "updated": "2026-10-02 18:31:30"
    },
    "source3": "https://www.mafra.go.kr/home/5248/subview.do?enc=Zm5jdDF8QEB8JTJGYmJzJTJGaG9tZSUyRjc5NSUyRjU3NjAxMyUyRmFydGNsVmlldy5kbyUzRg%3D%3D",
-   "source3Label": "참고 사이트"
-  },
-  {
-   "id": "ontong-20261014005400213946",
-   "name": "(군협력담당관) 경기도 재난복구지원 군장병 상해보험 가입지원",
-   "type": "생활비",
-   "aud": "청년",
-   "min": null,
-   "max": null,
-   "amount": "사업근거: 「경기도 재난복구지원 군 장병 안전 확보 및 지원에 관한 조례」 제6조에 근거",
-   "desc": "경기도 내 재난복구 현장에 동원된 군 장병의 안전 확보와 사고 발생 시 상해보험 가입 지원(경기도 외 타주소지 군 장병 대상)",
-   "condition": "대전 포함 여러 지역, 특화 대상: 군인",
-   "extra": "사업 기간 2026.06.24~2027.06.23. 온통청년 최종 수정 2026-10-14",
-   "docs": [
-    "공고문에서 제출서류 확인"
-   ],
-   "start": null,
-   "deadline": null,
-   "period": "상시 신청",
-   "method": "공고문에서 신청 방법 확인",
-   "status": "상시 신청",
-   "source": "https://www.youthcenter.go.kr/youthPolicy/ythPlcyTotalSearch/ythPlcyDetail/20261014005400213946",
-   "sourceLabel": "온통청년",
-   "official": true,
-   "verifiedOn": "2026.12.22",
-   "deadlineTime": "",
-   "agencyRole": "주관: 경기도 균형발전기획실 군협력담당관",
-   "sourceNote": "온통청년 OPEN API에서 자동으로 가져온 정책입니다. 국가 청년정책 과제: 금융, 복지, 문화 › 청년 생활, 복지 사각지대 개선 › 청년 복지 사각지대 개선.",
-   "api": {
-    "plcyNo": "20261014005400213946",
-    "scope": "nearby",
-    "group": "지자체",
-    "zip": [
-     "30110",
-     "30140",
-     "30170",
-     "30200",
-     "30230"
-    ],
-    "zipCount": 99,
-    "nationwide": false,
-    "job": [
-     "0013010"
-    ],
-    "school": [
-     "0049010"
-    ],
-    "major": [
-     "0011009"
-    ],
-    "mrg": "0055003",
-    "earn": "0043001",
-    "sbiz": [
-     "0014007"
-    ],
-    "keywords": [
-     "맞춤형상담서비스"
-    ],
-    "lclsf": "금융, 복지, 문화",
-    "mclsf": "취약계층 및 금융지원",
-    "org": "경기도 균형발전기획실 군협력담당관",
-    "task": "금융, 복지, 문화 › 청년 생활, 복지 사각지대 개선 › 청년 복지 사각지대 개선",
-    "bizEnd": "2027-06-23",
-    "registered": "2026-10-14 14:36:50",
-    "updated": "2026-10-14 15:57:16"
-   },
-   "exclusionRule": "경기도 주소지 군장병은 군복무 경기 청년 상해보험으로 가입 지원됨.",
-   "source3": "https://www.gg.go.kr/bbs/boardView.do?bIdx=180272055&bsIdx=711&menuId=2867",
    "source3Label": "참고 사이트"
   },
   {
