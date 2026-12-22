@@ -9,8 +9,9 @@
  1. 화면 문구의 가운뎃점(·)을 쉼표로 바꿈. 글머리표로 쓰인 것은 '- '로 바꿈.
     선택지 값과 비교 조건도 같은 규칙으로 함께 바뀌므로 기능은 그대로임.
     예전 방문자의 브라우저에 저장된 답변도 앱이 처음 열릴 때 같은 규칙으로 맞춤(undot).
- 2. data/ontong-policies.js, data/gov24-policies.js 를 app.js 보다 먼저 읽게 HTML에 추가, 버전 번호 올림.
+ 2. data/policy-status.js, data/ontong-policies.js, data/gov24-policies.js 를 app.js 보다 먼저 읽게 HTML에 추가, 버전 번호 올림.
  3. app.js 에 자동 연동 정책을 정책 목록에 더하는 코드, 맞춤 조건 비교, 화면 표시를 붙임.
+ 4. data/policy-status.js 에 적힌 사업(예산 소진 등)은 검색, 정책 탐색, 맞춤 추천, AI 찾기 목록에서 뺌. 찜 목록과 상세 화면에는 상태와 함께 남김.
 원작자가 코드를 고쳐 다시 보내면 이 스크립트를 다시 돌리면 됨. 붙일 위치를 못 찾으면 멈추고 알려 줌.
 """
 import re, sys, shutil
@@ -109,6 +110,30 @@ function ontongGuide(){
  }
  return html;
 }
+// 예산 소진, 조기 마감 표시: data/policy-status.js(운영자가 직접 적는 파일)에 적힌 사업은 상태를 바꾸고 soldOut 표시를 붙입니다.
+// soldOut 사업은 검색, 정책 탐색, 맞춤 추천, AI 찾기 목록에서 빠지고, 찜 목록과 상세 화면에는 상태와 함께 남습니다.
+// until 날짜가 지나면 표시를 풉니다(새해 예산으로 다시 열리는 사업용).
+function applyPolicyStatus(list){
+ const feed=window.DAEJEONFIT_STATUS,items=feed&&Array.isArray(feed.closed)?feed.closed:[],now=dateKey(today);
+ for(const s of items){
+  if(!s||typeof s!=='object')continue;
+  const until=/^\d{4}-\d{2}-\d{2}$/.test(String(s.until||''))?String(s.until):'';
+  if(until&&now>until)continue;
+  const id=String(s.id||'').trim(),key=ontongKey(s.name);
+  const p=list.find(x=>id?x.id===id:key.length>=4&&ontongKey(x.name)===key);
+  if(!p)continue;
+  p.status=ontongText(s.status)||'예산 소진';p.soldOut=true;
+  const note=ontongText(s.note);if(note)p.sourceNote=note+(p.sourceNote?' '+p.sourceNote:'');
+ }
+ return list;
+}
+// 정책 탐색 개수 문구 뒤에 붙는 말: 자동 연동 개수, 예산 소진 등으로 목록에서 뺀 개수
+function exploreNote(ps){
+ const notes=[],auto=ps.filter(p=>p.api).length,hidden=selectedPolicies(true).filter(p=>p.soldOut);
+ if(auto)notes.push('자동 연동 '+auto+'개 포함');
+ if(hidden.length){const s=[...new Set(hidden.map(p=>p.status))];notes.push((s.length===1?s[0]:'접수 마감')+' '+hidden.length+'개 제외')}
+ return notes.length?' ('+notes.join(', ')+')':'';
+}
 // ===== 공공 API 자동 연동 끝 =====
 """
 
@@ -121,7 +146,7 @@ def patch_app(t):
     if DOT in t:
         sys.exit('[멈춤] 가운뎃점이 남았어요')
     t = once(t, "const policies=policySeed.map(p=>({...p,verifiedOn:p.verifiedOn||'2026.12.22'})), find=id=>policies.find(p=>p.id===id);",
-             API_BLOCK + "const policies=[...policySeed.map(p=>({...p,verifiedOn:p.verifiedOn||'2026.12.22'})),...ontongPolicies(apiSources,policySeed)], find=id=>policies.find(p=>p.id===id);",
+             API_BLOCK + "const policies=applyPolicyStatus([...policySeed.map(p=>({...p,verifiedOn:p.verifiedOn||'2026.12.22'})),...ontongPolicies(apiSources,policySeed)]), find=id=>policies.find(p=>p.id===id);",
              '정책 목록 만들기')
     t = once(t, "JSON.parse(localStorage.getItem('daejeonfitV1')||'{}')", "undot(JSON.parse(localStorage.getItem('daejeonfitV1')||'{}'))", '저장된 답변 불러오기')
     t = once(t, " if(p.aud==='청년'){\n", " if(p.aud==='청년'){\n  if(p.api)ontongMatch(p,x,condition,known,unknown,conflict,value,benefits);\n", '맞춤 조건 비교')
@@ -134,10 +159,18 @@ def patch_app(t):
              "((p.api?p.sourceLabel+' 자동 연동, '+esc(p.verifiedOn)+' 갱신. ':'공식 정책 안내, '+esc(p.verifiedOn)+' 확인. ')+'최종 자격 및 최신 모집은 원문 확인. '+esc(p.sourceNote||''))",
              '상세 화면 안내 문구')
     t = once(t, "<p class=\"sub\">정책 '+ps.length+'개, 공식 정책 안내</p>",
-             "<p class=\"sub\">정책 '+ps.length+'개, 공식 정책 안내'+(ps.some(p=>p.api)?' (자동 연동 '+ps.filter(p=>p.api).length+'개 포함)':'')+'</p>",
+             "<p class=\"sub\">정책 '+ps.length+'개, 공식 정책 안내'+exploreNote(ps)+'</p>",
              '정책 탐색 개수 문구')
     t = once(t, "rel=\"noopener\">복지로</a></div>'}", "rel=\"noopener\">복지로</a>'+ontongGuide()+'</div>'}", '공식 정책 정보 칸')
     t = once(t, "\nrender();\nif(!st.profile.completed)startSetup();", "\n" + API_CLICK + "render();\nif(!st.profile.completed)startSetup();", '연동 정책 보기 버튼')
+    # 예산 소진 등 soldOut 사업: 마감으로 보고, 검색, 탐색, 추천, AI 찾기 목록에서 뺌. 개수 표시도 목록과 맞춤
+    t = once(t, "const isClosed=p=>Boolean((p.deadline&&remaining(p.deadline)<0)||/종료|마감/.test(p.status||''));",
+             "const isClosed=p=>Boolean(p.soldOut||(p.deadline&&remaining(p.deadline)<0)||/종료|마감/.test(p.status||''));", '마감 판단')
+    t = once(t, "function selectedPolicies(){let q=query.trim().toLowerCase(),terms=q.split(/\\s+/).filter(Boolean);return policies.filter(p=>(cat==='전체'||p.type===cat)",
+             "function selectedPolicies(withSoldOut=false){let q=query.trim().toLowerCase(),terms=q.split(/\\s+/).filter(Boolean);return policies.filter(p=>(withSoldOut||!p.soldOut)&&(cat==='전체'||p.type===cat)", '검색, 탐색 목록')
+    t = once(t, " const ranked=policies.filter(p=>p.aud===extracted.group)", " const ranked=policies.filter(p=>p.aud===extracted.group&&!p.soldOut)", 'AI 찾기 목록')
+    t = once(t, "<label>탐색 가능한 정책</label><strong>'+policies.length+'개</strong>", "<label>탐색 가능한 정책</label><strong>'+policies.filter(p=>!p.soldOut).length+'개</strong>", '홈 정책 수')
+    t = once(t, "청년, 어르신 정책 '+policies.length+'개를", "청년, 어르신 정책 '+policies.filter(p=>!p.soldOut).length+'개를", '공식 정책 정보 정책 수')
     return t, bullets, commas
 
 
@@ -149,7 +182,7 @@ def patch_html(t, name):
         sys.exit(f'[멈춤] {name}: 버전 번호 {OLD_VER} 를 찾지 못했어요')
     t = t.replace(OLD_VER, NEW_VER)
     t = once(t, f'<script src="app.js?v={NEW_VER}"></script>',
-             f'<script src="data/ontong-policies.js"></script><script src="data/gov24-policies.js"></script><script src="app.js?v={NEW_VER}"></script>',
+             f'<script src="data/policy-status.js"></script><script src="data/ontong-policies.js"></script><script src="data/gov24-policies.js"></script><script src="app.js?v={NEW_VER}"></script>',
              name + ' 데이터 파일 읽기')
     return t, commas
 
