@@ -192,6 +192,11 @@ export function normalize(r, { today = new Date(), planTasks = null, verifiedOn 
   // 주관 기관이 '일자리경제과'처럼 부서 이름만 오면 어느 지역인지 모르므로 대상 지역을 괄호로 붙임
   const dept = /^[가-힣A-Za-z0-9()]+(과|팀|국|실|담당관|사업단|센터)$/.test(org);
   const area = region.replace(/ 거주$/, '').replace(/^다른 지역.*$/, '');
+  // 신청 방법이 비어 있을 때: 신청 페이지가 있으면 그 링크를, 없으면 운영 기관(없으면 주관 기관)을 알려 줌
+  // ('공고문에서 확인하세요' 같은 말 대신 실제로 연락할 곳을 보여 줌)
+  const who = (oper || org).replace(/^(재단법인|사단법인|\(재\)|\(사\))\s*/, '');
+  const whoFull = who && !oper && dept && area ? area + ' ' + who : who;
+  const methodFallback = apply ? '온라인 신청 (아래 ‘신청 페이지’ 링크)' : whoFull ? whoFull + '에 문의' : '';
 
   const p = {
     id: 'ontong-' + no,
@@ -205,7 +210,7 @@ export function normalize(r, { today = new Date(), planTasks = null, verifiedOn 
     extra: cut(extra.join('. '), 400),
     docs,
     start, deadline, period,
-    method: cut(methodLine(r.plcyAplyMthdCn) || '공고문에서 신청 방법 확인', 90),
+    method: cut(methodLine(r.plcyAplyMthdCn) || methodFallback, 90),
     status,
     source: DETAIL_URL + no,
     sourceLabel: '온통청년',

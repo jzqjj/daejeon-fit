@@ -166,6 +166,10 @@ export function normalizeService(r, { cond = null, detail = null, today = new Da
   const online = url(d.온라인신청사이트URL);
   const detailUrl = url(r.상세조회URL);
 
+  // 신청 방법: 정부24 글이 있으면 그것을, 없으면 온라인 신청 주소, 접수 기관, 소관 부서 순으로 실제 갈 곳을 알려 줌
+  const methodMain = how.text ? [how.text, recv && !auto && !how.text.includes(recv) ? '(접수: ' + recv + ')' : ''].filter(Boolean).join(' ')
+    : online ? '온라인 신청 (아래 ‘온라인 신청’ 링크)' : recv ? recv + '에 신청' : (org || dept) ? [org, dept].filter(Boolean).join(' ') + '에 문의' : '';
+
   const p = {
     id: 'gov24-' + id,
     name,
@@ -178,7 +182,7 @@ export function normalizeService(r, { cond = null, detail = null, today = new Da
     extra: cut(extra.join('. '), 400),
     docs: uniqDocs.length ? uniqDocs : ['공고문에서 제출서류 확인'],
     start: period.start, deadline: period.deadline, period: periodText,
-    method: cut([how.text, recv && !auto && !how.text.includes(recv) ? '(접수: ' + recv + ')' : ''].filter(Boolean).join(' ') || '공고문에서 신청 방법 확인', 90),
+    method: cut(methodMain, 90),
     status,
     source: GOV_URL.test(detailUrl) ? detailUrl : DETAIL_BASE + id,
     sourceLabel: '정부24',

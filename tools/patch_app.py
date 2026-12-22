@@ -13,6 +13,7 @@
  3. app.js 에 자동 연동 정책을 정책 목록에 더하는 코드, 맞춤 조건 비교, 화면 표시를 붙임.
  4. data/policy-status.js 에 적힌 사업(예산 소진 등)은 검색, 정책 탐색, 맞춤 추천, AI 찾기 목록에서 뺌. 찜 목록과 상세 화면에는 상태와 함께 남김.
  5. 안내된 제출서류가 없는 정책(서류 칸이 '공고문에서 제출서류 확인'뿐인 자동 연동 정책 등)은 상세 화면의 신청 준비 체크리스트를 숨김.
+ 6. 신청 방법이 비어 있는 자동 연동 정책은 상세 화면의 '신청 방식' 줄을 숨기고, 비교표에는 '안내 없음'으로 보임.
 원작자가 코드를 고쳐 다시 보내면 이 스크립트를 다시 돌리면 됨. 붙일 위치를 못 찾으면 멈추고 알려 줌.
 """
 import re, sys, shutil
@@ -70,7 +71,7 @@ function ontongPolicies(sources,seed){
   const open=!(day(r.deadline)&&remaining(day(r.deadline))<0)&&!/마감/.test(r.status||'');
   if(dup&&!(dup.closed&&open))continue;
   ids.add(r.id);
-  const p={id:r.id,name,type,aud:s.aud,min:age(r.min),max:age(r.max),amount:ontongText(r.amount)||'공고문에서 지원 내용 확인',desc:ontongText(r.desc),condition:ontongText(r.condition)||'공고문에서 신청 자격 확인',extra:ontongText(r.extra),docs:(Array.isArray(r.docs)?r.docs:[]).map(ontongText).filter(Boolean).slice(0,8),start:day(r.start),deadline:day(r.deadline),period:ontongText(r.period)||'신청 일정 확인',method:ontongText(r.method)||'공고문에서 신청 방법 확인',status:ontongText(r.status),source:ontongUrl(r.source)||s.link,sourceLabel:s.label,official:true,verifiedOn:ontongText(r.verifiedOn||s.feed.updatedOn),deadlineTime:'',sourceNote:ontongText(r.sourceNote),
+  const p={id:r.id,name,type,aud:s.aud,min:age(r.min),max:age(r.max),amount:ontongText(r.amount)||'공고문에서 지원 내용 확인',desc:ontongText(r.desc),condition:ontongText(r.condition)||'공고문에서 신청 자격 확인',extra:ontongText(r.extra),docs:(Array.isArray(r.docs)?r.docs:[]).map(ontongText).filter(Boolean).slice(0,8),start:day(r.start),deadline:day(r.deadline),period:ontongText(r.period)||'신청 일정 확인',method:ontongText(r.method).replace(/^공고문에서 신청 방법 확인$/,''),status:ontongText(r.status),source:ontongUrl(r.source)||s.link,sourceLabel:s.label,official:true,verifiedOn:ontongText(r.verifiedOn||s.feed.updatedOn),deadlineTime:'',sourceNote:ontongText(r.sourceNote),
    api:{source:s.key,scope,nationwide:a.nationwide===true,zip:ontongCodes(a.zip,/^\d{5}$/),job:ontongCodes(a.job,/^\d{7}$/),school:ontongCodes(a.school,/^\d{7}$/),major:ontongCodes(a.major,/^\d{7}$/),sbiz:ontongCodes(a.sbiz,/^\d{7}$/),mrg:/^\d{7}$/.test(a.mrg??'')?a.mrg:'',earn:/^\d{7}$/.test(a.earn??'')?a.earn:''}};
   if(!p.docs.length)p.docs=['공고문에서 제출서류 확인'];
   if(p.start&&p.deadline&&p.deadline<p.start){p.start=p.deadline=null;p.status=p.status||'일정 확인'}
@@ -181,6 +182,9 @@ def patch_app(t):
     t = once(t, "준비 완료 '+checks.length+' / '+p.docs.length+'</p><h3>공식 정보 확인</h3>", "준비 완료 '+checks.length+' / '+p.docs.length+'</p>':'')+'<h3>공식 정보 확인</h3>", '체크리스트 끝')
     t = once(t, "['필요 서류',p=>p.docs.join(', ')]", "['필요 서류',p=>realDocs(p).join(', ')||'안내된 제출서류 없음']", '비교표 필요 서류')
     t = once(t, "chosen.flatMap(p=>p.docs||[])", "chosen.flatMap(p=>realDocs(p))", '방문 동선 통합 서류')
+    # 신청 방법이 비어 있으면 상세 화면의 '신청 방식' 줄을 숨기고, 비교표에는 '안내 없음'
+    t = once(t, "<label>신청 방식</label><span>'+p.method+'</span>", "'+(p.method?'<label>신청 방식</label><span>'+p.method+'</span>':'')+'", '상세 화면 신청 방식')
+    t = once(t, "['신청 방식',p=>p.method]", "['신청 방식',p=>p.method||'안내 없음']", '비교표 신청 방식')
     return t, bullets, commas
 
 
