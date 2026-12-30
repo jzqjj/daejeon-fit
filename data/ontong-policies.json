@@ -1,15 +1,15 @@
 {
- "updatedAt": "2026-12-29T03:42:55.987Z",
- "updatedOn": "2026.12.29",
+ "updatedAt": "2026-12-30T01:52:46.448Z",
+ "updatedOn": "2026.12.30",
  "source": "온통청년 청년정책API",
  "scope": [
   "local",
   "nearby"
  ],
- "fetched": 4163,
- "count": 9,
+ "fetched": 4226,
+ "count": 10,
  "scopeCount": {
-  "local": 9,
+  "local": 10,
   "nearby": 0,
   "national": 0
  },
@@ -43,7 +43,7 @@
    "source": "https://www.youthcenter.go.kr/youthPolicy/ythPlcyTotalSearch/ythPlcyDetail/20240507005400200010",
    "sourceLabel": "온통청년",
    "official": true,
-   "verifiedOn": "2026.12.29",
+   "verifiedOn": "2026.12.30",
    "deadlineTime": "",
    "agencyRole": "주관: 대전시 청년정책과 청년지원팀, 운영: 대전청년내일재단 청년지원팀",
    "sourceNote": "온통청년 OPEN API에서 자동으로 가져온 정책입니다. 국가 청년정책 과제: 주거 › 청년 전, 월세 등 주거비 부담 완화 › 청년 전용 저리대출 등 자금 지원.",
@@ -110,7 +110,7 @@
    "source": "https://www.youthcenter.go.kr/youthPolicy/ythPlcyTotalSearch/ythPlcyDetail/20260107005400212077",
    "sourceLabel": "온통청년",
    "official": true,
-   "verifiedOn": "2026.12.29",
+   "verifiedOn": "2026.12.30",
    "deadlineTime": "",
    "agencyRole": "주관: 대전광역시 교육정책전략국 청년정책과",
    "sourceNote": "온통청년 OPEN API에서 자동으로 가져온 정책입니다. 국가 청년정책 과제: 일자리 › 청년 ‘첫 일자리’와 ‘다시 서기’ 지원 확대 › 청년 조기 사회진출 지원.",
@@ -158,7 +158,7 @@
   },
   {
    "id": "ontong-20261017005400213978",
-   "name": "청년 신혼부부 주택 전세자금 대출 이자지원",
+   "name": "청년 신혼부부 전세자금 대출이자 지원",
    "type": "주거",
    "aud": "청년",
    "min": 19,
@@ -166,7 +166,7 @@
    "amount": "지원 규모 : 전세보증금 대출 2.5억원 이하에 대한 이자지원",
    "desc": "청년 신혼부부에게 주택전세자금 대출에 따른 이자를 일부 보전하여 청년 신혼부부의 전세에 대한 부담을 경감해주는 사업",
    "condition": "만 19~39세, 대전 거주, 기혼, 소득: 선정기준 : 부부합산소득 1.5억원 이내, 전세보증금 4.5억원 이하 전세보증금 대출 2.5억원 이하에 대한 이자지원 *19세~39세로 혼인신고일 기준 7년 이내, 혼인신고 예정일 3개월 이내",
-   "extra": "온통청년 최종 수정 2026-10-20",
+   "extra": "온통청년 최종 수정 2026-12-29",
    "docs": [
     "참여신청서 : 참여 의사 여부 확인",
     "개인정보 수집 이용 및 제3자 제공 동의서 : 선정확인을 위한 중복 수혜 여부 확인 및 수혜를 위한 기업은행 정보 제공",
@@ -183,7 +183,7 @@
    "source": "https://www.youthcenter.go.kr/youthPolicy/ythPlcyTotalSearch/ythPlcyDetail/20261017005400213978",
    "sourceLabel": "온통청년",
    "official": true,
-   "verifiedOn": "2026.12.29",
+   "verifiedOn": "2026.12.30",
    "deadlineTime": "",
    "agencyRole": "주관: 대전광역시 시민사회국 청년정책과",
    "sourceNote": "온통청년 OPEN API에서 자동으로 가져온 정책입니다. 국가 청년정책 과제: 주거 › 청년 전, 월세 등 주거비 부담 완화 › 청년 전용 저리대출 등 자금 지원.",
@@ -223,7 +223,7 @@
     "task": "주거 › 청년 전, 월세 등 주거비 부담 완화 › 청년 전용 저리대출 등 자금 지원",
     "bizEnd": null,
     "registered": "2026-10-17 10:55:01",
-    "updated": "2026-10-20 09:27:54"
+    "updated": "2026-12-29 17:01:59"
    },
    "source3": "https://www.daejeonyouthportal.kr/",
    "source3Label": "참고 사이트"
@@ -250,7 +250,7 @@
    "source": "https://www.youthcenter.go.kr/youthPolicy/ythPlcyTotalSearch/ythPlcyDetail/20260128005400212083",
    "sourceLabel": "온통청년",
    "official": true,
-   "verifiedOn": "2026.12.29",
+   "verifiedOn": "2026.12.30",
    "deadlineTime": "",
    "agencyRole": "주관: 대전광역시 복지국 성평등가족과, 운영: 재단법인대전청년내일재단",
    "sourceNote": "온통청년 OPEN API에서 자동으로 가져온 정책입니다. 국가 청년정책 과제: 금융, 복지, 문화 › 청년의 초기 자산형성 지원 확대 › 자산형성 연계 강화.",
@@ -317,7 +317,7 @@
    "source": "https://www.youthcenter.go.kr/youthPolicy/ythPlcyTotalSearch/ythPlcyDetail/20261002005400113836",
    "sourceLabel": "온통청년",
    "official": true,
-   "verifiedOn": "2026.12.29",
+   "verifiedOn": "2026.12.30",
    "deadlineTime": "",
    "agencyRole": "주관: 대전광역시 의료건강국, 운영: 대전광역시 의료건강국 농생명정책과",
    "sourceNote": "온통청년 OPEN API에서 자동으로 가져온 정책입니다. 국가 청년정책 과제: 금융, 복지, 문화 › 청년의 문화향유 및 생활지원 확대 › 청년 생활 밀착 지원.",
@@ -363,6 +363,73 @@
    "source3Label": "참고 사이트"
   },
   {
+   "id": "ontong-20260107005400212074",
+   "name": "대전청년정책네트워크 운영",
+   "type": "문화",
+   "aud": "청년",
+   "min": 18,
+   "max": 39,
+   "amount": "청년창업 파일럿 협업 프로젝트: 교차팀 선정 후 소교무 시범사업(시제품,이벤트,콘텐츠 등) 지원 및 멘토링…",
+   "desc": "지역 내 다양한 분야의 청년 조직을 교차 네트워크 형성함으로써 청년주도의 지역사회 문제해결 역량 강화 및 지속가능 연대 구조 구축",
+   "condition": "만 18~39세, 대전 거주",
+   "extra": "사업 기간 2026.01.01~2026.12.31. 온통청년 최종 수정 2026-12-29",
+   "docs": [
+    "공고문에서 제출서류 확인"
+   ],
+   "start": null,
+   "deadline": null,
+   "period": "상시 신청",
+   "method": "대전청년내일재단에 문의",
+   "status": "상시 신청",
+   "source": "https://www.youthcenter.go.kr/youthPolicy/ythPlcyTotalSearch/ythPlcyDetail/20260107005400212074",
+   "sourceLabel": "온통청년",
+   "official": true,
+   "verifiedOn": "2026.12.30",
+   "deadlineTime": "",
+   "agencyRole": "주관: 대전광역시 교육정책전략국 청년정책과, 운영: 재단법인대전청년내일재단",
+   "sourceNote": "온통청년 OPEN API에서 자동으로 가져온 정책입니다. 국가 청년정책 과제: 참여, 기반 › 청년 공동체 및 교류 지원 확대 › 청년 지역공동체 활성화.",
+   "api": {
+    "plcyNo": "20260107005400212074",
+    "scope": "local",
+    "group": "지자체",
+    "zip": [
+     "30110",
+     "30140",
+     "30170",
+     "30200",
+     "30230"
+    ],
+    "zipCount": 5,
+    "nationwide": false,
+    "job": [
+     "0013010"
+    ],
+    "school": [
+     "0049010"
+    ],
+    "major": [
+     "0011009"
+    ],
+    "mrg": "0055003",
+    "earn": "0043001",
+    "sbiz": [
+     "0014010"
+    ],
+    "keywords": [
+     "교육지원"
+    ],
+    "lclsf": "참여, 기반",
+    "mclsf": "청년참여",
+    "org": "대전광역시 교육정책전략국 청년정책과",
+    "task": "참여, 기반 › 청년 공동체 및 교류 지원 확대 › 청년 지역공동체 활성화",
+    "bizEnd": "2026-12-31",
+    "registered": "2026-01-07 15:43:11",
+    "updated": "2026-12-29 17:00:31"
+   },
+   "source3": "https://www.daejeonyouthportal.kr/",
+   "source3Label": "참고 사이트"
+  },
+  {
    "id": "ontong-20260107005400212075",
    "name": "대전청년챔프",
    "type": "문화",
@@ -384,7 +451,7 @@
    "source": "https://www.youthcenter.go.kr/youthPolicy/ythPlcyTotalSearch/ythPlcyDetail/20260107005400212075",
    "sourceLabel": "온통청년",
    "official": true,
-   "verifiedOn": "2026.12.29",
+   "verifiedOn": "2026.12.30",
    "deadlineTime": "",
    "agencyRole": "주관: 대전광역시 교육정책전략국 청년정책과, 운영: 재단법인대전청년내일재단",
    "sourceNote": "온통청년 OPEN API에서 자동으로 가져온 정책입니다. 국가 청년정책 과제: 참여, 기반 › 청년 주도 참여 모델 확산 › 청년의 정책참여 적극 유도.",
@@ -458,7 +525,7 @@
    "source": "https://www.youthcenter.go.kr/youthPolicy/ythPlcyTotalSearch/ythPlcyDetail/20260107005400212076",
    "sourceLabel": "온통청년",
    "official": true,
-   "verifiedOn": "2026.12.29",
+   "verifiedOn": "2026.12.30",
    "deadlineTime": "",
    "agencyRole": "주관: 보건복지부, 운영: 대전광역시 체육건강국 질병관리과",
    "sourceNote": "온통청년 OPEN API에서 자동으로 가져온 정책입니다. 국가 청년정책 과제: 금융, 복지, 문화 › 청년 마음, 신체건강 상호연계 지원 강화 › 청년 마음건강 조기발굴 지원.",
@@ -507,73 +574,6 @@
    "source3Label": "참고 사이트"
   },
   {
-   "id": "ontong-20260107005400212074",
-   "name": "청년 네트워크 활성화 지원사업",
-   "type": "문화",
-   "aud": "청년",
-   "min": 18,
-   "max": 39,
-   "amount": "청년창업 파일럿 협업 프로젝트: 교차팀 선정 후 소교무 시범사업(시제품,이벤트,콘텐츠 등) 지원 및 멘토링…",
-   "desc": "지역 내 다양한 분야의 청년 조직을 교차 네트워크 형성함으로써 청년주도의 지역사회 문제해결 역량 강화 및 지속가능 연대 구조 구축",
-   "condition": "만 18~39세, 대전 거주",
-   "extra": "사업 기간 2026.01.01~2026.12.31. 온통청년 최종 수정 2026-01-20",
-   "docs": [
-    "공고문에서 제출서류 확인"
-   ],
-   "start": null,
-   "deadline": null,
-   "period": "상시 신청",
-   "method": "대전청년내일재단에 문의",
-   "status": "상시 신청",
-   "source": "https://www.youthcenter.go.kr/youthPolicy/ythPlcyTotalSearch/ythPlcyDetail/20260107005400212074",
-   "sourceLabel": "온통청년",
-   "official": true,
-   "verifiedOn": "2026.12.29",
-   "deadlineTime": "",
-   "agencyRole": "주관: 대전광역시 교육정책전략국 청년정책과, 운영: 재단법인대전청년내일재단",
-   "sourceNote": "온통청년 OPEN API에서 자동으로 가져온 정책입니다. 국가 청년정책 과제: 참여, 기반 › 청년 공동체 및 교류 지원 확대 › 청년 지역공동체 활성화.",
-   "api": {
-    "plcyNo": "20260107005400212074",
-    "scope": "local",
-    "group": "지자체",
-    "zip": [
-     "30110",
-     "30140",
-     "30170",
-     "30200",
-     "30230"
-    ],
-    "zipCount": 5,
-    "nationwide": false,
-    "job": [
-     "0013010"
-    ],
-    "school": [
-     "0049010"
-    ],
-    "major": [
-     "0011009"
-    ],
-    "mrg": "0055003",
-    "earn": "0043001",
-    "sbiz": [
-     "0014010"
-    ],
-    "keywords": [
-     "교육지원"
-    ],
-    "lclsf": "참여, 기반",
-    "mclsf": "청년참여",
-    "org": "대전광역시 교육정책전략국 청년정책과",
-    "task": "참여, 기반 › 청년 공동체 및 교류 지원 확대 › 청년 지역공동체 활성화",
-    "bizEnd": "2026-12-31",
-    "registered": "2026-01-07 15:43:11",
-    "updated": "2026-01-20 10:40:28"
-   },
-   "source3": "https://www.daejeonyouthportal.kr/",
-   "source3Label": "참고 사이트"
-  },
-  {
    "id": "ontong-20260128005400212084",
    "name": "청년도전지원사업",
    "type": "일자리",
@@ -595,7 +595,7 @@
    "source": "https://www.youthcenter.go.kr/youthPolicy/ythPlcyTotalSearch/ythPlcyDetail/20260128005400212084",
    "sourceLabel": "온통청년",
    "official": true,
-   "verifiedOn": "2026.12.29",
+   "verifiedOn": "2026.12.30",
    "deadlineTime": "",
    "agencyRole": "주관: 대전광역시 경제국 일자리경제정책과, 운영: (재)대전일자리경제진흥원",
    "sourceNote": "온통청년 OPEN API에서 자동으로 가져온 정책입니다. 국가 청년정책 과제: 일자리 › 청년의 일자리 기회를 다양한 지역, 분야로 확대 › 지역 인재양성-일자리-정착 패키지 지원 강화.",
@@ -627,8 +627,8 @@
      "0014010"
     ],
     "keywords": [
-     "장기미취업청년",
      "맞춤형상담서비스",
+     "장기미취업청년",
      "교육지원"
     ],
     "lclsf": "일자리",
@@ -643,6 +643,71 @@
    "source2": "https://www.work24.go.kr/",
    "source2Label": "신청 페이지",
    "source3": "https://youth-up.kr",
+   "source3Label": "참고 사이트"
+  },
+  {
+   "id": "ontong-20240603005400200003",
+   "name": "청년인턴 지원",
+   "type": "일자리",
+   "aud": "청년",
+   "min": 18,
+   "max": 39,
+   "amount": "(인건비) 1인당 최대 3개월 / 월 2,156,880원(기업 부담 156,880원)",
+   "desc": "기업과 청년간의 현장 인턴 체험을 통한 미취업 청년들의 취업을 지원하는 사업",
+   "condition": "만 18~39세, 대전 거주, 취업 상태: 미취업자, 특화 대상: 중소기업",
+   "extra": "사업 사업명 : 2026년 청년인턴 지원사업 참여기간 : 2026년 1월 ~ 2026년 12월 (예산 소진 시까지) 지원규모 : 80명 (인턴 기간 및 예산에 따라 목표 인원 변동) 참여대상 인턴 : 신청일 기준 대전시 거주 (주민등록상) 만 18세 이상 39세 이하 미취업자 지원제외대상 대전시 청년인턴으로 1개월 이상 참여한 후 본인의 귀책사유로 중도해지된 자 인턴채용일 전 1개월 이내에 취업 사실이 있는 자 ※ 다만 비자발적 사유에 의한 실직자, 단시간 근로(주30시간미만), 일용근로형태 취업했던 자 예외 법령상 이수토록 되어 있는 현장실습 등에 참여 중인 자 및 휴(재학생) ※ 「산업교육진흥 및 산학렵력촉진에 관한 법률」「근로자직업능력 개발법」「병역법」「고등교육법」등 기타 법령에 의한 교육훈련과정에…",
+   "docs": [
+    "공고문에서 제출서류 확인"
+   ],
+   "start": null,
+   "deadline": null,
+   "period": "상시 신청",
+   "method": "신청기간 : 2026. 2월 ~ 예산 소진시 까지",
+   "status": "상시 신청",
+   "source": "https://www.youthcenter.go.kr/youthPolicy/ythPlcyTotalSearch/ythPlcyDetail/20240603005400200003",
+   "sourceLabel": "온통청년",
+   "official": true,
+   "verifiedOn": "2026.12.30",
+   "deadlineTime": "",
+   "agencyRole": "주관: (재)대전일자리경제진흥원, 운영: (재)대전일자리경제진흥원 일자리지원센터",
+   "sourceNote": "온통청년 OPEN API에서 자동으로 가져온 정책입니다. 국가 청년정책 과제: 일자리 › 청년 ‘첫 일자리’와 ‘다시 서기’ 지원 확대 › 청년 조기 사회진출 지원.",
+   "api": {
+    "plcyNo": "20240603005400200003",
+    "scope": "local",
+    "group": "지자체",
+    "zip": [
+     "30000"
+    ],
+    "zipCount": 1,
+    "nationwide": false,
+    "job": [
+     "0013003"
+    ],
+    "school": [
+     "0049010"
+    ],
+    "major": [
+     "0011009"
+    ],
+    "mrg": "0055003",
+    "earn": "0043001",
+    "sbiz": [
+     "0014001"
+    ],
+    "keywords": [
+     "장기미취업청년"
+    ],
+    "lclsf": "일자리,일자리,일자리",
+    "mclsf": "취업,재직자,취업",
+    "org": "(재)대전일자리경제진흥원",
+    "task": "일자리 › 청년 ‘첫 일자리’와 ‘다시 서기’ 지원 확대 › 청년 조기 사회진출 지원",
+    "bizEnd": null,
+    "registered": "2024-06-03 14:47:44",
+    "updated": "2026-12-29 16:48:25"
+   },
+   "source2": "https://www.jobdaejeon.or.kr/public/html/HtmlPage.do?pg=/gabin/busiGuide/youngMan.jsp&pageNo=12000100",
+   "source2Label": "신청 페이지",
+   "source3": "https://daejeon.work.go.kr",
    "source3Label": "참고 사이트"
   }
  ]
